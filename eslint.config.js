@@ -26,5 +26,22 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
       "@typescript-eslint/no-explicit-any": "warn",
     },
+  },
+
+  // Loader/action return values are serialised to the browser. Never return
+  // the session bearer token from them — it lives in the httpOnly cookie.
+  {
+    files: ["app/routes/**/*.{ts,tsx}", "app/root.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ExportNamedDeclaration > FunctionDeclaration[id.name=/^(loader|action)$/] ReturnStatement > :matches(ObjectExpression, CallExpression > ObjectExpression) > Property[key.name=/^(token|access_token)$/]",
+          message:
+            "Do not return a token from a loader/action: route data is serialised into the page HTML and readable by client JS.",
+        },
+      ],
+    },
   }
 );
