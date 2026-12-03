@@ -31,16 +31,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Run OpenGrep
-        uses: huntridge-labs/argus/.github/actions/scanner-opengrep@0.4.0
+        uses: huntridge-labs/argus/.github/actions/scanner-opengrep@1.15.0
         with:
           enable_code_security: 'true'
           fail_on_severity: 'high'
 
       - name: Run Gitleaks (Secrets Detection)
-        uses: huntridge-labs/argus/.github/actions/scanner-gitleaks@0.4.0
+        uses: huntridge-labs/argus/.github/actions/scanner-gitleaks@1.15.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -56,10 +56,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Generate SBOM
-        uses: huntridge-labs/argus/.github/actions/scanner-syft@0.4.0
+        uses: huntridge-labs/argus/.github/actions/scanner-syft@1.15.0
         with:
           scan_path: '.'
           output_format: 'cyclonedx-json'
@@ -77,17 +77,17 @@ jobs:
     if: always()
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Download all scanner summaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: scanner-summary-*
           path: scanner-summaries/
         continue-on-error: true
 
       - name: Generate combined summary
-        uses: huntridge-labs/argus/.github/actions/security-summary@0.4.0
+        uses: huntridge-labs/argus/.github/actions/security-summary@1.15.0
         with:
           post_pr_comment: 'true'
         continue-on-error: true
