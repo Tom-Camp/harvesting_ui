@@ -17,6 +17,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const token = url.searchParams.get("token");
   if (!token) throw redirect("/auth/forgot-password");
+  // Single-use reset token from the emailed URL, needed for the hidden form field.
+  // eslint-disable-next-line no-restricted-syntax
   return { token };
 }
 
