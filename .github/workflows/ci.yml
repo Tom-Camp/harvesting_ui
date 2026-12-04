@@ -57,6 +57,9 @@ jobs:
       # The user the specs log in as (tests/helpers/auth.ts); seeded below. CI-only credentials.
       TEST_EMAIL: e2e@example.com
       TEST_PASSWORD: ci-Only-Harvest-E2e-Pass!
+      # A site invitation the seed creates, for the invite registration spec (tests/auth.spec.ts).
+      E2E_INVITE_EMAIL: invitee@example.com
+      E2E_INVITE_TOKEN: ci-only-e2e-invite-token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

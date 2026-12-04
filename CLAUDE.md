@@ -27,6 +27,7 @@ Copy `.env.example` to `.env` and set:
 
 For e2e tests, create `.env.test` (gitignored; `playwright.config.ts` loads it, real env vars win) with:
 - `TEST_EMAIL` / `TEST_PASSWORD` — an existing user on the API at `API_BASE_URL`; garden/plant specs skip themselves if that user has no garden
+- `E2E_INVITE_EMAIL` / `E2E_INVITE_TOKEN` (optional) — an unused site invitation; the invite registration spec skips without them. CI seeds one. Invitations are single-use, so the spec passes once per database
 
 `npm test` starts `npm run dev` on :5173 itself (or reuses one already running). Run `npx playwright install chromium` once to fetch the browser.
 
