@@ -1,4 +1,11 @@
-import { Form, Link, redirect, useActionData, useNavigation } from "react-router";
+import {
+  Form,
+  Link,
+  redirect,
+  useActionData,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 import { AuthShell } from "~/components/layout/AuthShell";
 import { Button } from "~/components/ui/Button";
 import { FormError } from "~/components/ui/FormError";
@@ -42,9 +49,16 @@ export default function Login() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
+  const [searchParams] = useSearchParams();
+  const registered = searchParams.get("registered") === "1";
 
   return (
     <AuthShell title="Sign in to your account">
+      {registered && (
+        <p className="mb-4 rounded-md bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800">
+          Your account has been created. Sign in to continue.
+        </p>
+      )}
       <Form method="post" className="flex flex-col gap-5">
         <FormError message={actionData?.error} />
         <Input
@@ -73,10 +87,7 @@ export default function Login() {
         </Button>
       </Form>
       <p className="mt-6 text-center text-sm text-gray-600">
-        Don&apos;t have an account?{" "}
-        <Link to="/auth/register" className="font-medium text-green-700 hover:underline">
-          Create one
-        </Link>
+        Registration is by invitation only.
       </p>
     </AuthShell>
   );

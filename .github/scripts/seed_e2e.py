@@ -8,6 +8,10 @@ Registration is invite-only, so the specs' user (TEST_EMAIL / TEST_PASSWORD) is 
 directly. The garden and plants give the dashboard and plant specs something to open (they skip
 themselves when there is none). Care info is filled in so no spec calls the Anthropic API.
 
+When E2E_INVITE_EMAIL and E2E_INVITE_TOKEN are set, a site invitation with that token is created
+too, so the register spec can sign up through a real invite. Invitations are single-use, so that
+spec only passes once per database.
+
 This only uses API code that exists on both its main and develop branches.
 """
 
@@ -20,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.models  # noqa: F401  (registers every table on SQLModel.metadata)
 from app.db import engine
 from app.models.plant import CareInfo, Harvest, Plant, PlantType, UnitType
+from app.models.site_invitation import SiteInvitation
 from app.models.user import UserStatus
 from app.schemas.garden import GardenCreate
 from app.schemas.user import UserCreate
@@ -82,6 +87,18 @@ async def seed() -> None:
                 )
             )
         session.add(Harvest(plant_id=tomato.id, amount=2, unit=UnitType.POUND))
+
+        invite_email = os.environ.get("E2E_INVITE_EMAIL")
+        invite_token = os.environ.get("E2E_INVITE_TOKEN")
+        if invite_email and invite_token:
+            session.add(
+                SiteInvitation(
+                    invited_email=invite_email,
+                    invited_by_user_id=user.id,
+                    token=invite_token,
+                    expires_at=datetime.now(UTC) + timedelta(days=1),
+                )
+            )
         await session.commit()
 
     await engine.dispose()

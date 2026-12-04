@@ -138,7 +138,11 @@ export interface RegisterPayload {
   username: string;
   first_name?: string;
   last_name?: string;
-  invitation_token?: string;
+  invitation_token: string;
+}
+
+export interface RegisterResponse {
+  message: string;
 }
 
 export interface LoginPayload {

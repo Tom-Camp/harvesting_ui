@@ -4,7 +4,7 @@ import { Button } from "~/components/ui/Button";
 import { FormError } from "~/components/ui/FormError";
 import { Input } from "~/components/ui/Input";
 import { PasswordInput } from "~/components/ui/PasswordInput";
-import { registerUser } from "~/.server/api";
+import { loginUser, registerUser } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
 import { createUserSession, getToken } from "~/.server/session";
 import type { Route } from "./+types/auth.register";
@@ -29,8 +29,13 @@ export async function action({ request }: Route.ActionArgs) {
   const username = String(form.get("username") ?? "");
   const first_name = String(form.get("first_name") ?? "") || undefined;
   const last_name = String(form.get("last_name") ?? "") || undefined;
-  const invitation_token = String(form.get("invitation_token") ?? "") || undefined;
+  const invitation_token = String(form.get("invitation_token") ?? "");
 
+  // Registration is invite-only. The API enforces this too; never call it
+  // without a token.
+  if (!invitation_token) {
+    return { error: "Registration is by invitation only." };
+  }
   if (!email || !password || !username) {
     return { error: "Username, email, and password are required." };
   }
@@ -39,7 +44,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    const { access_token } = await registerUser({
+    await registerUser({
       email,
       password,
       username,
@@ -47,12 +52,19 @@ export async function action({ request }: Route.ActionArgs) {
       last_name,
       invitation_token,
     });
-    return createUserSession(access_token, "", "/gardens");
   } catch (err) {
     if (err instanceof ApiClientError) {
       return { error: err.message };
     }
     return { error: "Something went wrong. Please try again." };
+  }
+
+  // /auth/register returns only a message, so sign in to get a token.
+  try {
+    const { access_token } = await loginUser({ email, password });
+    return createUserSession(access_token, "", "/gardens");
+  } catch {
+    throw redirect("/auth/login?registered=1");
   }
 }
 
@@ -62,17 +74,30 @@ export default function Register() {
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
 
+  if (!invitationToken) {
+    return (
+      <AuthShell title="Invitation required">
+        <p className="text-sm text-gray-700">
+          harvesting.food is invite-only. If you&apos;ve been invited, use the
+          link in your invitation email to create your account.
+        </p>
+        <p className="mt-6 text-center text-sm text-gray-600">
+          Already have an account?{" "}
+          <Link to="/auth/login" className="font-medium text-green-700 hover:underline">
+            Sign in
+          </Link>
+        </p>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell title="Create your account">
-      {invitationToken && (
-        <p className="mb-4 rounded-md bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800">
-          You&apos;ve been invited! Register below to get started.
-        </p>
-      )}
+      <p className="mb-4 rounded-md bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800">
+        You&apos;ve been invited! Register below to get started.
+      </p>
       <Form method="post" className="flex flex-col gap-5">
-        {invitationToken && (
-          <input type="hidden" name="invitation_token" value={invitationToken} />
-        )}
+        <input type="hidden" name="invitation_token" value={invitationToken} />
         <FormError message={actionData?.error} />
         <Input
           label="Username"

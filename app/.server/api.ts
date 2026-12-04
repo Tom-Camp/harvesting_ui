@@ -22,6 +22,7 @@ import type {
   PlantCreatePayload,
   PlantUpdatePayload,
   RegisterPayload,
+  RegisterResponse,
   ResetPasswordPayload,
   SetRolePayload,
   TokenResponse,
@@ -55,8 +56,8 @@ function client(token?: string) {
 // Auth
 export async function registerUser(
   data: RegisterPayload
-): Promise<TokenResponse> {
-  return client().post<TokenResponse>("/auth/register", data);
+): Promise<RegisterResponse> {
+  return client().post<RegisterResponse>("/auth/register", data);
 }
 
 export async function loginUser(data: LoginPayload): Promise<TokenResponse> {
