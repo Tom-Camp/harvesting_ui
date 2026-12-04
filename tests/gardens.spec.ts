@@ -21,9 +21,12 @@ test.describe("Gardens", () => {
 
   test("new garden form shows error when required fields are empty", async ({ page }) => {
     await page.goto("/gardens/new");
-    await page.getByRole("button", { name: /Create garden/i }).click();
-    // HTML5 validation triggers or server returns error
-    await expect(page.locator('input:invalid').first()).toBeVisible();
+    const submit = page.getByRole("button", { name: /Create garden/i });
+    await submit.click();
+    // HTML5 validation blocks the submit. Scope to this form: the closed feedback <dialog> on every
+    // page has its own required (so :invalid) inputs.
+    const form = page.locator("form", { has: submit });
+    await expect(form.locator("input:invalid").first()).toBeVisible();
   });
 
   test("creates a new garden and redirects to its dashboard", async ({ page }) => {

@@ -46,7 +46,10 @@ test.describe("Plants", () => {
     await openAddPlantModal(page);
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("dialog").getByRole("button", { name: /Add Plant/i }).click();
-    await expect(page.locator("input:invalid, select:invalid").first()).toBeVisible();
+    // getByRole("dialog") only matches the open one, not the closed feedback <dialog>.
+    await expect(
+      page.getByRole("dialog").locator("input:invalid, select:invalid").first()
+    ).toBeVisible();
   });
 
   test("creates a new plant and closes modal", async ({ page }) => {
@@ -57,13 +60,15 @@ test.describe("Plants", () => {
     }
     await openAddPlantModal(page);
     await expect(page.getByRole("dialog")).toBeVisible();
-    await page.getByPlaceholder(/Basil|Tomato|Lavender/).fill("Tomato");
+    const species = `E2E Tomato ${Date.now()}`;
+    await page.getByPlaceholder(/Basil|Tomato|Lavender/).fill(species);
     await page.getByRole("dialog").getByRole("combobox").selectOption("vegetable");
     await page.getByRole("dialog").getByRole("button", { name: /Add Plant/i }).click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await expect(page).toHaveURL(gardenHref!);
 
-    // Cleanup: open the edit modal for the plant we just created and delete it
+    // The new plant must be listed; then clean up through its edit modal
+    await page.locator("aside button", { hasText: species }).click();
     await page.getByRole("button", { name: "Edit", exact: true }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
