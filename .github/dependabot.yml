@@ -30,6 +30,14 @@ updates:
         patterns:
           - 'react-router'
           - '@react-router/*'
+      # Groups apply only to version updates unless they say otherwise. The react-router
+      # packages pin each other's exact version, so a security update that bumps only
+      # react-router cannot resolve and the Dependabot job hangs until it is cancelled.
+      react-router-security:
+        applies-to: security-updates
+        patterns:
+          - 'react-router'
+          - '@react-router/*'
       react:
         patterns:
           - 'react'
