@@ -15,3 +15,7 @@ yarn-error.log*
 
 /playwright-report
 /test-results
+
+# Generated (npm run build / react-router typegen)
+/build
+/.react-router
