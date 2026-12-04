@@ -93,9 +93,9 @@ test.describe("Auth", () => {
   test.describe("with the seeded invitation", () => {
     // The invitation is single-use: a retry after the valid-invite spec has
     // consumed it fails with "already used" and hides the real cause. Run once,
-    // in order (the mismatch spec must go first), and keep the trace.
+    // in order (the mismatch spec must go first). The config's
+    // "retain-on-first-failure" trace mode still keeps a trace of the failure.
     test.describe.configure({ mode: "serial", retries: 0 });
-    test.use({ trace: "retain-on-failure" });
 
     const email = process.env.E2E_INVITE_EMAIL;
     const token = process.env.E2E_INVITE_TOKEN;
