@@ -54,22 +54,29 @@ function client(token?: string) {
 }
 
 // Auth
+// These calls carry no session token, so a 401 means bad credentials, not an
+// expired session: skip guard()'s redirect to /auth/logout and let the route
+// show the API's error.
+function authClient() {
+  return createApiClient(process.env.API_BASE_URL!);
+}
+
 export async function registerUser(
   data: RegisterPayload
 ): Promise<RegisterResponse> {
-  return client().post<RegisterResponse>("/auth/register", data);
+  return authClient().post<RegisterResponse>("/auth/register", data);
 }
 
 export async function loginUser(data: LoginPayload): Promise<TokenResponse> {
-  return client().post<TokenResponse>("/auth/login", data);
+  return authClient().post<TokenResponse>("/auth/login", data);
 }
 
 export async function forgotPassword(data: ForgotPasswordPayload): Promise<void> {
-  return client().post<void>("/auth/forgot-password", data);
+  return authClient().post<void>("/auth/forgot-password", data);
 }
 
 export async function resetPassword(data: ResetPasswordPayload): Promise<void> {
-  return client().post<void>("/auth/reset-password", data);
+  return authClient().post<void>("/auth/reset-password", data);
 }
 
 // Users

@@ -1,6 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { login } from "./helpers/auth";
 
+// Passes the API's zxcvbn check. A weak password gets a 422 before the API
+// looks at the invitation, which would mask the error a spec is checking for.
+const STRONG_PASSWORD = "invitee-Pass-123!";
+
 test.describe("Auth", () => {
   test("login page renders and redirects authenticated users", async ({ page }) => {
     await page.goto("/auth/login");
@@ -17,7 +21,7 @@ test.describe("Auth", () => {
     await page.getByLabel("Email").fill("wrong@example.com");
     await page.getByLabel("Password").fill("wrongpassword");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.locator('.text-red-700')).toBeVisible();
+    await expect(page.getByText("Invalid email or password")).toBeVisible();
   });
 
   test("shows error when fields are empty", async ({ page }) => {
@@ -40,8 +44,8 @@ test.describe("Auth", () => {
       form: {
         username: "uninvited",
         email: "uninvited@example.com",
-        password: "password123",
-        confirm_password: "password123",
+        password: STRONG_PASSWORD,
+        confirm_password: STRONG_PASSWORD,
       },
       maxRedirects: 0,
     });
@@ -52,7 +56,7 @@ test.describe("Auth", () => {
     // 401 "Invalid email or password" = no account, 403 "pending" = one was made.
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill("uninvited@example.com");
-    await page.getByLabel("Password").fill("password123");
+    await page.getByLabel("Password").fill(STRONG_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByText("Invalid email or password")).toBeVisible();
     await expect(page.getByText(/pending approval/)).toHaveCount(0);
@@ -83,8 +87,8 @@ test.describe("Auth", () => {
     await page.goto("/auth/register?token=not-a-real-token");
     await page.getByLabel("Username").fill("badinvite");
     await page.getByLabel("Email").fill("badinvite@example.com");
-    await page.getByLabel("Password", { exact: true }).fill("password123");
-    await page.getByLabel("Confirm password").fill("password123");
+    await page.getByLabel("Password", { exact: true }).fill(STRONG_PASSWORD);
+    await page.getByLabel("Confirm password").fill(STRONG_PASSWORD);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByText("Invalid or expired invitation")).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/register/);
@@ -99,7 +103,7 @@ test.describe("Auth", () => {
 
     const email = process.env.E2E_INVITE_EMAIL;
     const token = process.env.E2E_INVITE_TOKEN;
-    const password = "invitee-Pass-123!";
+    const password = STRONG_PASSWORD;
 
     test.beforeEach(() => {
       test.skip(!email || !token, "E2E_INVITE_EMAIL / E2E_INVITE_TOKEN not set (seeded in CI)");
