@@ -63,7 +63,10 @@ export async function action({ request }: Route.ActionArgs) {
   try {
     const { access_token } = await loginUser({ email, password });
     return createUserSession(access_token, "", "/gardens");
-  } catch {
+  } catch (err) {
+    // Invited users are created ACTIVE, so this shouldn't happen: log it so
+    // there is something to investigate, and let the user sign in manually.
+    console.error("Sign-in after registration failed", err);
     throw redirect("/auth/login?registered=1");
   }
 }

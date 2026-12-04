@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { login } from "./helpers/auth";
 
 test.describe("Auth", () => {
@@ -46,8 +46,16 @@ test.describe("Auth", () => {
       maxRedirects: 0,
     });
     expect(response.headers()["set-cookie"] ?? "").not.toContain("__hf_session");
-    await page.goto("/gardens");
-    await expect(page).toHaveURL(/login/);
+
+    // No cookie isn't enough: a tokenless register on the API creates a PENDING
+    // account, which can't log in either. Logging in tells the two apart:
+    // 401 "Invalid email or password" = no account, 403 "pending" = one was made.
+    await page.goto("/auth/login");
+    await page.getByLabel("Email").fill("uninvited@example.com");
+    await page.getByLabel("Password").fill("password123");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Invalid email or password")).toBeVisible();
+    await expect(page.getByText(/pending approval/)).toHaveCount(0);
   });
 
   test("/register?token= redirects to the register form", async ({ page }) => {
@@ -82,22 +90,47 @@ test.describe("Auth", () => {
     await expect(page).toHaveURL(/\/auth\/register/);
   });
 
-  test("register with a valid invitation ends signed in at /gardens", async ({ page }) => {
+  test.describe("with the seeded invitation", () => {
+    // The invitation is single-use: a retry after the valid-invite spec has
+    // consumed it fails with "already used" and hides the real cause. Run once,
+    // in order (the mismatch spec must go first), and keep the trace.
+    test.describe.configure({ mode: "serial", retries: 0 });
+    test.use({ trace: "retain-on-failure" });
+
     const email = process.env.E2E_INVITE_EMAIL;
     const token = process.env.E2E_INVITE_TOKEN;
-    test.skip(!email || !token, "E2E_INVITE_EMAIL / E2E_INVITE_TOKEN not set (seeded in CI)");
+    const password = "invitee-Pass-123!";
 
-    await page.goto(`/register?token=${encodeURIComponent(token!)}`);
-    await page.getByLabel("Username").fill("invitee");
-    await page.getByLabel("Email").fill(email!);
-    await page.getByLabel("Password", { exact: true }).fill("invitee-Pass-123!");
-    await page.getByLabel("Confirm password").fill("invitee-Pass-123!");
-    await page.getByRole("button", { name: "Create account" }).click();
-    await page.waitForURL("**/gardens");
-    await expect(page).toHaveTitle(/My Gardens/);
-    // The session is real: a reload stays signed in.
-    await page.reload();
-    await expect(page).toHaveURL(/gardens/);
+    test.beforeEach(() => {
+      test.skip(!email || !token, "E2E_INVITE_EMAIL / E2E_INVITE_TOKEN not set (seeded in CI)");
+    });
+
+    async function fillRegisterForm(page: Page, username: string, address: string) {
+      await page.goto(`/register?token=${encodeURIComponent(token!)}`);
+      await page.getByLabel("Username").fill(username);
+      await page.getByLabel("Email").fill(address);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByLabel("Confirm password").fill(password);
+      await page.getByRole("button", { name: "Create account" }).click();
+    }
+
+    test("an invitation can't be used with a different email", async ({ page }) => {
+      // A failed check doesn't consume the invitation, so the next spec can still use it.
+      await fillRegisterForm(page, "notinvitee", "someone-else@example.com");
+      await expect(
+        page.getByText("Invitation was issued for a different email address")
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/auth\/register/);
+    });
+
+    test("a valid invitation ends signed in at /gardens", async ({ page }) => {
+      await fillRegisterForm(page, "invitee", email!);
+      await page.waitForURL("**/gardens");
+      await expect(page).toHaveTitle(/My Gardens/);
+      // The session is real: a reload stays signed in.
+      await page.reload();
+      await expect(page).toHaveURL(/gardens/);
+    });
   });
 
   test("register navigates to login page", async ({ page }) => {
