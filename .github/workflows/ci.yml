@@ -94,9 +94,7 @@ jobs:
           uv sync --locked --no-dev
           uv run --no-dev alembic upgrade head
           PYTHONPATH=. uv run --no-dev python "$GITHUB_WORKSPACE/.github/scripts/seed_e2e.py"
-          # Keep idle connections open longer than Node's fetch pool (~4s) so the UI server never
-          # reuses a socket uvicorn is closing (seen as ECONNRESET / "other side closed").
-          nohup uv run --no-dev uvicorn app.main:app --port 8000 --timeout-keep-alive 30 > "$RUNNER_TEMP/api.log" 2>&1 &
+          nohup uv run --no-dev uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
           for _ in $(seq 30); do
             curl -sf http://localhost:8000/openapi.json > /dev/null && exit 0
             sleep 1

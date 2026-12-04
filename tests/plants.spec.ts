@@ -67,8 +67,7 @@ test.describe("Plants", () => {
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await expect(page).toHaveURL(gardenHref!);
 
-    // Cleanup: select the plant we just created (no plant is selected after adding one), then
-    // open its edit modal and delete it
+    // The new plant must be listed; then clean up through its edit modal
     await page.locator("aside button", { hasText: species }).click();
     await page.getByRole("button", { name: "Edit", exact: true }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
