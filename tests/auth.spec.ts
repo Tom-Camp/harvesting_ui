@@ -121,8 +121,12 @@ test.describe("Auth", () => {
     test("an invitation can't be used with a different email", async ({ page }) => {
       // A failed check doesn't consume the invitation, so the next spec can still use it.
       await fillRegisterForm(page, "notinvitee", "someone-else@example.com");
+      // The API returns one generic error for every bad invitation (harvesting_api#191).
+      // TODO: drop the old message once harvesting_api#191 is on develop.
       await expect(
-        page.getByText("Invitation was issued for a different email address")
+        page.getByText(
+          /Invalid or expired invitation|Invitation was issued for a different email address/
+        )
       ).toBeVisible();
       await expect(page).toHaveURL(/\/auth\/register/);
     });
