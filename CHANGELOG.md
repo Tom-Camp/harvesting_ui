@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.2](https://github.com/Tom-Camp/harvesting_ui/compare/v0.3.1...v0.3.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **auth:** stop returning session JWT from _app loader ([798ca5f](https://github.com/Tom-Camp/harvesting_ui/commit/798ca5fae52b7bee2de339da85a334b3245363de)), closes [#124](https://github.com/Tom-Camp/harvesting_ui/issues/124)
+* **deps:** bump react-router to 7.18.7 and patch vulnerable transitive deps ([ffe1018](https://github.com/Tom-Camp/harvesting_ui/commit/ffe1018ddbfbb17c01aa474f5231fe2d55744066))
+* **HarvestModal:** linting fix for the HarvestModal ([8dc6157](https://github.com/Tom-Camp/harvesting_ui/commit/8dc6157a08f77e21fe8bd97ebc3b75b6b3cd8a0e))
+* **security:** add CSP, HSTS and other security headers ([99f2a4b](https://github.com/Tom-Camp/harvesting_ui/commit/99f2a4b0bf09212727986004c425c15ea0a5509d)), closes [#126](https://github.com/Tom-Camp/harvesting_ui/issues/126)
+
 ### [0.3.1](https://github.com/Tom-Camp/harvesting_ui/compare/v0.3.0...v0.3.1) (2026-07-31)
 
 
