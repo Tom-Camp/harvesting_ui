@@ -63,10 +63,14 @@ export function HarvestModal({ state, onClose, onEdit }: HarvestModalProps) {
   const defaultUnit = lockedUnit ?? "items";
   const [selectedUnit, setSelectedUnit] = useState(defaultUnit);
 
-  useEffect(() => {
-    setSelectedUnit(lockedUnit ?? "items");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.mode, harvest?.id]);
+  // Reset the unit picker when the modal switches mode or harvest. Adjusting state during render
+  // (instead of in an effect) avoids an extra render: https://react.dev/learn/you-might-not-need-an-effect
+  const unitResetKey = `${state?.mode}:${harvest?.id}`;
+  const [prevUnitResetKey, setPrevUnitResetKey] = useState(unitResetKey);
+  if (unitResetKey !== prevUnitResetKey) {
+    setPrevUnitResetKey(unitResetKey);
+    setSelectedUnit(defaultUnit);
+  }
 
   return (
     <dialog

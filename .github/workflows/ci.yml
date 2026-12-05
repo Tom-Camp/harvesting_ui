@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Keep in step with .nvmrc, `engines` and @types/node in package.json, and the Dockerfile.
+  NODE_VERSION: '24'
+
+jobs:
+  verify:
+    name: Lint, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Same checks the Husky/lint-staged hooks run locally, which can be skipped.
+      - run: npm run lint -- --max-warnings=0
+      - run: npm run typecheck
+      - run: npm run build
+
+  e2e:
+    name: Playwright e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hf
+          POSTGRES_PASSWORD: hf
+          POSTGRES_DB: hf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hf -d hf"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The user the specs log in as (tests/helpers/auth.ts); seeded below. CI-only credentials.
+      TEST_EMAIL: e2e@example.com
+      TEST_PASSWORD: ci-Only-Harvest-E2e-Pass!
+      # A site invitation the seed creates, for the invite registration spec (tests/auth.spec.ts).
+      E2E_INVITE_EMAIL: invitee@example.com
+      E2E_INVITE_TOKEN: ci-only-e2e-invite-token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The specs drive the real API. It runs from the API branch matching where this change is
+      # headed: main for main, develop otherwise.
+      - name: Check out API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Tom-Camp/harvesting_api
+          ref: ${{ (github.base_ref || github.ref_name) == 'main' && 'main' || 'develop' }}
+          path: api
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+          working-directory: api
+          enable-cache: true
+      - name: Migrate, seed and start API
+        working-directory: api
+        env:
+          # app.utils.config.Settings in the API requires these at import time. Dummy values:
+          # no spec reaches Anthropic or GitHub (the seed fills in care info).
+          JWT_SECRET: ci-only-not-a-secret
+          ANTHROPIC_API_KEY: ci-only-not-a-key
+          GITHUB_TOKEN: ci-only-not-a-token
+          GITHUB_REPO: Tom-Camp/harvesting_api
+          POSTGRES_USER: hf
+          POSTGRES_PASSWORD: hf
+          POSTGRES_DB: hf
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: '5432'
+        run: |
+          uv sync --locked --no-dev
+          uv run --no-dev alembic upgrade head
+          PYTHONPATH=. uv run --no-dev python "$GITHUB_WORKSPACE/.github/scripts/seed_e2e.py"
+          nohup uv run --no-dev uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 30); do
+            curl -sf http://localhost:8000/openapi.json > /dev/null && exit 0
+            sleep 1
+          done
+          echo "API did not start"; cat "$RUNNER_TEMP/api.log"; exit 1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # playwright.config.ts starts the dev server (`npm run dev`), which inherits these.
+      - run: npx playwright test
+        env:
+          API_BASE_URL: http://localhost:8000/api/v1
+          SESSION_SECRET: ci-only-not-a-secret
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failure
+          path: |
+            test-results/
+            playwright-report/
+            ${{ runner.temp }}/api.log
+          retention-days: 7
+          if-no-files-found: ignore

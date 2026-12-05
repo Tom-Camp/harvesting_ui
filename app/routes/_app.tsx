@@ -7,7 +7,7 @@ import type { Route } from "./+types/_app";
 export async function loader({ request }: Route.LoaderArgs) {
   const token = await requireToken(request);
   const user = await getMe(token);
-  return { user, token };
+  return { user };
 }
 
 export default function AppLayout() {

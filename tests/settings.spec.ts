@@ -21,8 +21,10 @@ test.describe("Settings", () => {
     await login(page);
     await page.goto("/settings");
     await page.getByLabel("Username").clear();
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.locator("input:invalid").first()).toBeVisible();
+    const submit = page.getByRole("button", { name: "Save changes" });
+    await submit.click();
+    // Scope to this form: the closed feedback <dialog> has its own required (so :invalid) inputs.
+    await expect(page.locator("form", { has: submit }).locator("input:invalid").first()).toBeVisible();
   });
 
   test("can update profile and see success message", async ({ page }) => {

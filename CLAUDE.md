@@ -5,21 +5,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
+npm ci               # Install exactly what package-lock.json pins (use after pulling; npm install can rewrite the lockfile)
 npm run dev          # Start development server
 npm run build        # Production build
 npm run start        # Serve production build
 npm run lint         # ESLint across app/
 npm run typecheck    # Generate route types + tsc
 npm run commit       # Interactive conventional commit (Commitizen)
+npm test             # Playwright e2e (needs a running API; credentials in .env.test)
 ```
 
-There are no automated tests in this project.
+Playwright specs live in `tests/` and log in as `TEST_EMAIL` / `TEST_PASSWORD`. In CI (`.github/workflows/ci.yml`) they run against the API's `develop` branch (`main` for PRs into `main`), with the test user, a garden and plants created by `.github/scripts/seed_e2e.py`.
+
+Node 24 everywhere: `.nvmrc`, `engines`, `@types/node`, the Dockerfile and `NODE_VERSION` in the workflows move together.
 
 ## Environment setup
 
 Copy `.env.example` to `.env` and set:
 - `API_BASE_URL` — base URL for the backend REST API
 - `SESSION_SECRET` — secret key for cookie session signing
+
+For e2e tests, create `.env.test` (gitignored; `playwright.config.ts` loads it, real env vars win) with:
+- `TEST_EMAIL` / `TEST_PASSWORD` — an existing user on the API at `API_BASE_URL`; garden/plant specs skip themselves if that user has no garden
+- `E2E_INVITE_EMAIL` / `E2E_INVITE_TOKEN` (optional) — an unused site invitation; the invite registration spec skips without them. CI seeds one. Invitations are single-use, so the spec passes once per database
+
+`npm test` starts `npm run dev` on :5173 itself (or reuses one already running). Run `npx playwright install chromium` once to fetch the browser.
+
+`build/` and `.react-router/` are generated (`npm run build`, `react-router typegen`) and gitignored; the server builds on deploy (`docs/deploy.md`).
 
 ## Architecture
 
