@@ -104,6 +104,22 @@ test.describe("Auth", () => {
     await expect(page.getByRole("button", { name: "Accept invitation" })).toBeVisible();
   });
 
+  test("a logged-out invitee can accept their invite after login", async ({ page }) => {
+    const email = process.env.E2E_MEMBER_EMAIL;
+    const password = process.env.E2E_MEMBER_PASSWORD;
+    const token = process.env.E2E_GARDEN_INVITE_TOKEN;
+    test.skip(!email || !password || !token, "E2E_MEMBER_* / E2E_GARDEN_INVITE_TOKEN not set (seeded in CI)");
+
+    await page.goto(`/accept-invitation/${encodeURIComponent(token!)}`);
+    // The API accepts the user's pending invites at login, so by the time they
+    // click Accept they are already a member. That must not show an error.
+    await submitLogin(page, email, password);
+    await expect(page).toHaveURL(/\/invitations\//);
+    await page.getByRole("button", { name: "Accept invitation" }).click();
+    await expect(page).toHaveURL(/\/gardens$/);
+    await expect(page.getByRole("link", { name: "CI Garden" })).toBeVisible();
+  });
+
   test("login ignores a redirectTo that leaves the site or loops", async ({ page }) => {
     await login(page);
     for (const target of [
@@ -113,6 +129,9 @@ test.describe("Auth", () => {
       "/\t/example.com/",
       "/.//example.com/",
       "/auth/logout",
+      "/AUTH/logout",
+      "/%61uth/logout",
+      "/%E0%A4%A/logout",
     ]) {
       const response = await page.request.get(
         `/auth/login?redirectTo=${encodeURIComponent(target)}`,

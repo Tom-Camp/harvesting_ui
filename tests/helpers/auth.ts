@@ -10,8 +10,8 @@ export async function login(page: Page) {
 }
 
 /** Fills in and submits the login form on the current page. */
-export async function submitLogin(page: Page) {
-  await page.getByLabel("Email").fill(TEST_EMAIL);
-  await page.getByLabel("Password").fill(TEST_PASSWORD);
+export async function submitLogin(page: Page, email = TEST_EMAIL, password = TEST_PASSWORD) {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }

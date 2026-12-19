@@ -9,9 +9,21 @@ export function safeReturnTo(value: string | null | undefined): string | null {
   // Parse as a browser would, so "//host", "/\host" and "/<tab>/host" are caught.
   const url = new URL(value, BASE);
   if (url.origin !== BASE || url.pathname.startsWith("//")) return null;
-  // Returning to an auth page would loop, or sign the user straight out.
-  if (url.pathname.startsWith("/auth/")) return null;
+  if (isAuthPath(url.pathname)) return null;
   return url.pathname + url.search;
+}
+
+/**
+ * Returning to an auth page would loop, or sign the user straight out. Routes
+ * match case-insensitively on the decoded path, so compare the same way. A path
+ * that can't be decoded counts as one, so that it is rejected.
+ */
+function isAuthPath(pathname: string): boolean {
+  try {
+    return decodeURIComponent(pathname).toLowerCase().startsWith("/auth/");
+  } catch {
+    return true;
+  }
 }
 
 /** The `redirectTo` destination in a request's URL, if it has a safe one. */
