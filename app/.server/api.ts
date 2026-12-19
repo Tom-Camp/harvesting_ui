@@ -1,5 +1,6 @@
 import { redirect } from "react-router";
 import { ApiClientError, createApiClient } from "~/lib/api-client";
+import { withReturnTo } from "~/lib/return-to";
 import type {
   AdminInvitation,
   AdminInvitationPayload,
@@ -31,7 +32,9 @@ import type {
   UserUpdatePayload,
 } from "~/lib/types";
 
-function client(token?: string) {
+// `returnTo` is where to bring the user back to if the session has expired and
+// they have to sign in again.
+function client(token?: string, returnTo?: string) {
   const api = createApiClient(process.env.API_BASE_URL!, token);
 
   async function guard<T>(fn: () => Promise<T>): Promise<T> {
@@ -39,7 +42,7 @@ function client(token?: string) {
       return await fn();
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        throw redirect("/auth/logout");
+        throw redirect(withReturnTo("/auth/logout", returnTo));
       }
       throw err;
     }
@@ -80,8 +83,8 @@ export async function resetPassword(data: ResetPasswordPayload): Promise<void> {
 }
 
 // Users
-export async function getMe(token: string): Promise<User> {
-  return client(token).get<User>("/users/me");
+export async function getMe(token: string, returnTo?: string): Promise<User> {
+  return client(token, returnTo).get<User>("/users/me");
 }
 
 export async function updateMe(
@@ -342,10 +345,11 @@ export async function setUserRole(
 // Garden invitations
 export async function acceptInvitation(
   token: string,
-  invitationToken: string
+  invitationToken: string,
+  returnTo?: string
 ): Promise<GardenMember> {
-  return client(token).post<GardenMember>(
-    `/invitations/${invitationToken}/accept`
+  return client(token, returnTo).post<GardenMember>(
+    `/invitations/${encodeURIComponent(invitationToken)}/accept`
   );
 }
 
