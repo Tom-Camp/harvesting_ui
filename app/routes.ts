@@ -12,6 +12,11 @@ export default [
   // Redirect /register?token=... → /auth/register?token=... (backend email links)
   route("register", "routes/register-redirect.tsx"),
 
+  // Old paths in garden invite and password reset emails sent before
+  // harvesting_api#146. Keep until those links (7-day tokens) have expired.
+  route("accept-invitation/:token", "routes/accept-invitation-redirect.tsx"),
+  route("reset-password", "routes/reset-password-redirect.tsx"),
+
   // Auth (no app shell)
   route("auth/login", "routes/auth.login.tsx"),
   route("auth/register", "routes/auth.register.tsx"),

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { login } from "./helpers/auth";
+import { login, submitLogin } from "./helpers/auth";
 
 // Passes the API's zxcvbn check. A weak password gets a 422 before the API
 // looks at the invitation, which would mask the error a spec is checking for.
@@ -73,6 +73,53 @@ test.describe("Auth", () => {
     await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+
+  test("/reset-password?token= redirects to the reset form", async ({ page }) => {
+    await page.goto("/reset-password?token=a%2Bb");
+    await expect(page).toHaveURL(/\/auth\/reset-password\?token=a%2Bb$/);
+    await expect(page.getByLabel("New password")).toBeVisible();
+    await expect(page.locator('input[name="token"]')).toHaveValue("a+b");
+  });
+
+  test("/accept-invitation/:token redirects to the invite", async ({ page }) => {
+    await login(page);
+    await page.goto("/accept-invitation/abc%3Fd");
+    await expect(page).toHaveURL(/\/invitations\/abc%3Fd$/);
+    await expect(page.getByRole("button", { name: "Accept invitation" })).toBeVisible();
+  });
+
+  test("a logged-out user opening an invite link lands on it after login", async ({ page }) => {
+    await page.goto("/accept-invitation/abc");
+    await expect(page).toHaveURL(/\/auth\/login\?redirectTo=%2Finvitations%2Fabc$/);
+
+    // A failed attempt must not lose the destination.
+    await page.getByLabel("Email").fill("wrong@example.com");
+    await page.getByLabel("Password").fill("wrongpassword");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Invalid email or password")).toBeVisible();
+
+    await submitLogin(page);
+    await expect(page).toHaveURL(/\/invitations\/abc$/);
+    await expect(page.getByRole("button", { name: "Accept invitation" })).toBeVisible();
+  });
+
+  test("login ignores a redirectTo that leaves the site or loops", async ({ page }) => {
+    await login(page);
+    for (const target of [
+      "https://example.com/",
+      "//example.com/",
+      "/\\example.com/",
+      "/\t/example.com/",
+      "/.//example.com/",
+      "/auth/logout",
+    ]) {
+      const response = await page.request.get(
+        `/auth/login?redirectTo=${encodeURIComponent(target)}`,
+        { maxRedirects: 0 }
+      );
+      expect(response.headers()["location"], target).toBe("/gardens");
+    }
   });
 
   test("register requires username", async ({ page }) => {

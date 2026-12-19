@@ -2,6 +2,7 @@ import { Form, Link, redirect, useActionData } from "react-router";
 import { acceptInvitation } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
 import { requireToken } from "~/.server/session";
+import { currentPath } from "~/lib/return-to";
 import type { Route } from "./+types/_app.invitations.$token";
 
 export function meta() {
@@ -9,11 +10,13 @@ export function meta() {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const token = await requireToken(request);
+  const returnTo = currentPath(request);
+  const token = await requireToken(request, returnTo);
   try {
-    await acceptInvitation(token, params.token);
+    await acceptInvitation(token, params.token, returnTo);
     return redirect("/gardens");
   } catch (err) {
+    if (err instanceof Response) throw err; // redirect: the session has expired
     if (err instanceof ApiClientError) return { error: err.message };
     return { error: "Failed to accept invitation. The link may have expired." };
   }
