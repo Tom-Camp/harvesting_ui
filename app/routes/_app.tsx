@@ -2,11 +2,12 @@ import { isRouteErrorResponse, Link, useLoaderData, useRouteError } from "react-
 import { AppShell } from "~/components/layout/AppShell";
 import { getMe } from "~/.server/api";
 import { requireToken } from "~/.server/session";
+import { currentPath } from "~/lib/return-to";
 import type { Route } from "./+types/_app";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const token = await requireToken(request);
-  const user = await getMe(token);
+  const user = await getMe(token, currentPath(request));
   return { user };
 }
 

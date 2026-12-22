@@ -13,6 +13,7 @@ import { Input } from "~/components/ui/Input";
 import { loginUser } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
 import { createUserSession, getToken } from "~/.server/session";
+import { getReturnTo } from "~/lib/return-to";
 import type { Route } from "./+types/auth.login";
 
 export function meta() {
@@ -21,7 +22,7 @@ export function meta() {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const token = await getToken(request);
-  if (token) throw redirect("/gardens");
+  if (token) throw redirect(getReturnTo(request) ?? "/gardens");
   return null;
 }
 
@@ -36,7 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
 
   try {
     const { access_token } = await loginUser({ email, password });
-    return createUserSession(access_token, "", "/gardens");
+    return createUserSession(access_token, "", getReturnTo(request) ?? "/gardens");
   } catch (err) {
     if (err instanceof ApiClientError) {
       return { error: err.message };

@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.3](https://github.com/Tom-Camp/harvesting_ui/compare/v0.3.1...v0.3.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **auth:** block encoded auth paths in redirectTo and test accepting an invite ([1759b67](https://github.com/Tom-Camp/harvesting_ui/commit/1759b676621ad5ebf0eff4d1cb497ff5bd6c04c0)), closes [#125](https://github.com/Tom-Camp/harvesting_ui/issues/125)
+* **auth:** redirect API email links and return to the page after login ([a4bf91d](https://github.com/Tom-Camp/harvesting_ui/commit/a4bf91dea1958fe1ba34fce9052c97cdc50cb4bb)), closes [#125](https://github.com/Tom-Camp/harvesting_ui/issues/125)
+* **auth:** require an invitation to register and sign in after sign-up ([6aa5f23](https://github.com/Tom-Camp/harvesting_ui/commit/6aa5f23d0c1ccae38810bb5040a6be52b9d6649a)), closes [#130](https://github.com/Tom-Camp/harvesting_ui/issues/130)
+* **auth:** require an invitation to register and sign in after sign-up ([a44d886](https://github.com/Tom-Camp/harvesting_ui/commit/a44d886c107e7eab43c4babb1569fa1f54ad892a)), closes [#130](https://github.com/Tom-Camp/harvesting_ui/issues/130)
+* **auth:** require an invitation to register and sign in after sign-up ([424a1bb](https://github.com/Tom-Camp/harvesting_ui/commit/424a1bbee30190cc9fc988f6f657690495f54988)), closes [#130](https://github.com/Tom-Camp/harvesting_ui/issues/130)
+* **auth:** show API errors from auth endpoints instead of logging out ([d286723](https://github.com/Tom-Camp/harvesting_ui/commit/d28672362433208a9f92a1aaef651997f4f1963a)), closes [#130](https://github.com/Tom-Camp/harvesting_ui/issues/130)
+* **auth:** stop returning session JWT from _app loader ([798ca5f](https://github.com/Tom-Camp/harvesting_ui/commit/798ca5fae52b7bee2de339da85a334b3245363de)), closes [#124](https://github.com/Tom-Camp/harvesting_ui/issues/124)
+* **deps:** bump react-router to 7.18.7 and patch vulnerable transitive deps ([ffe1018](https://github.com/Tom-Camp/harvesting_ui/commit/ffe1018ddbfbb17c01aa474f5231fe2d55744066))
+* **HarvestModal:** linting fix for the HarvestModal ([8dc6157](https://github.com/Tom-Camp/harvesting_ui/commit/8dc6157a08f77e21fe8bd97ebc3b75b6b3cd8a0e))
+* **security:** add CSP, HSTS and other security headers ([99f2a4b](https://github.com/Tom-Camp/harvesting_ui/commit/99f2a4b0bf09212727986004c425c15ea0a5509d)), closes [#126](https://github.com/Tom-Camp/harvesting_ui/issues/126)
+
 ### [0.3.2](https://github.com/Tom-Camp/harvesting_ui/compare/v0.3.1...v0.3.2) (2026-12-05)
 
 

@@ -28,6 +28,7 @@ Copy `.env.example` to `.env` and set:
 For e2e tests, create `.env.test` (gitignored; `playwright.config.ts` loads it, real env vars win) with:
 - `TEST_EMAIL` / `TEST_PASSWORD` — an existing user on the API at `API_BASE_URL`; garden/plant specs skip themselves if that user has no garden
 - `E2E_INVITE_EMAIL` / `E2E_INVITE_TOKEN` (optional) — an unused site invitation; the invite registration spec skips without them. CI seeds one. Invitations are single-use, so the spec passes once per database
+- `E2E_MEMBER_EMAIL` / `E2E_MEMBER_PASSWORD` / `E2E_GARDEN_INVITE_TOKEN` (optional) — another existing user and a garden invitation sent to their email, for a garden named "CI Garden"; the garden invite spec skips without them. CI seeds them
 
 `npm test` starts `npm run dev` on :5173 itself (or reuses one already running). Run `npx playwright install chromium` once to fetch the browser.
 
@@ -39,7 +40,7 @@ This is a **React Router v7 framework-mode** app (SSR). All routing is defined i
 
 ### Request flow
 
-1. Route loaders call `requireToken(request)` from `app/.server/session.ts` to get the session Bearer token (or redirect to login).
+1. Route loaders call `requireToken(request)` from `app/.server/session.ts` to get the session Bearer token (or redirect to login, which returns the user to the page afterwards via `?redirectTo=`; see `app/lib/return-to.ts`).
 2. Loaders call server-only API functions from `app/.server/api.ts`, which call the external REST backend.
 3. Components render using `useLoaderData`. Form submissions go through route actions in the same pattern.
 

@@ -12,6 +12,10 @@ When E2E_INVITE_EMAIL and E2E_INVITE_TOKEN are set, a site invitation with that 
 too, so the register spec can sign up through a real invite. Invitations are single-use, so that
 spec only passes once per database.
 
+When E2E_MEMBER_EMAIL, E2E_MEMBER_PASSWORD and E2E_GARDEN_INVITE_TOKEN are set, a second user is
+created with a pending invitation to the garden, for the garden invite spec. It is a separate user so
+that the main one keeps a single garden: the other specs open whichever is listed first.
+
 This only uses API code that exists on both its main and develop branches.
 """
 
@@ -23,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401  (registers every table on SQLModel.metadata)
 from app.db import engine
+from app.models.garden_member import GardenInvitation
 from app.models.plant import CareInfo, Harvest, Plant, PlantType, UnitType
 from app.models.site_invitation import SiteInvitation
 from app.models.user import UserStatus
@@ -96,6 +101,31 @@ async def seed() -> None:
                     invited_email=invite_email,
                     invited_by_user_id=user.id,
                     token=invite_token,
+                    expires_at=datetime.now(UTC) + timedelta(days=1),
+                )
+            )
+
+        member_email = os.environ.get("E2E_MEMBER_EMAIL")
+        member_password = os.environ.get("E2E_MEMBER_PASSWORD")
+        garden_invite_token = os.environ.get("E2E_GARDEN_INVITE_TOKEN")
+        if member_email and member_password and garden_invite_token:
+            await create_user(
+                session,
+                UserCreate(
+                    email=member_email,
+                    password=member_password,
+                    username="testmember",
+                    first_name="Test",
+                    last_name="Member",
+                ),
+                initial_status=UserStatus.ACTIVE,
+            )
+            session.add(
+                GardenInvitation(
+                    garden_id=garden.id,
+                    invited_email=member_email,
+                    invited_by_user_id=user.id,
+                    token=garden_invite_token,
                     expires_at=datetime.now(UTC) + timedelta(days=1),
                 )
             )
