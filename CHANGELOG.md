@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.4](https://github.com/Tom-Camp/harvesting_ui/compare/v0.3.3...v0.3.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* **auth:** allow form submissions from the production origin ([e0a2392](https://github.com/Tom-Camp/harvesting_ui/commit/e0a23928f956df8854d2ea92cde469e5c878e58a))
+
 ### [0.3.3](https://github.com/Tom-Camp/harvesting_ui/compare/v0.3.1...v0.3.3) (2026-12-22)
 
 
