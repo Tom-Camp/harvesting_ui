@@ -97,6 +97,8 @@ jobs:
           POSTGRES_DB: hf
           POSTGRES_HOST: localhost
           POSTGRES_PORT: '5432'
+          # The readiness check below polls /openapi.json, which the API serves only with this on.
+          DOCS_ENABLED: 'true'
         run: |
           uv sync --locked --no-dev
           uv run --no-dev alembic upgrade head
