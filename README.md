@@ -22,7 +22,7 @@ A garden management web app for tracking your gardens, plants, care information,
 ### Prerequisites
 
 - Node.js 20+
-- A running instance of the harvesting.food API (see API docs at `/docs`)
+- A running instance of the harvesting.food API (API docs are at `/docs` when `DOCS_ENABLED=true` is set in the API's `.env`)
 
 ### Setup
 
