@@ -1,3 +1,4 @@
+import { data } from "react-router";
 import type { ApiError } from "./types";
 
 class ApiClientError extends Error implements ApiError {
@@ -78,6 +79,17 @@ export function createApiClient(baseUrl: string, token?: string) {
       return request<void>(baseUrl, path, { method: "DELETE", ...opts });
     },
   };
+}
+
+/**
+ * For a loader's `.catch()`: turns an API 404 into a route error response, which
+ * is what error boundaries check for to show "not found". Rethrows the rest.
+ */
+export function throwNotFound(err: unknown): never {
+  if (err instanceof ApiClientError && err.status === 404) {
+    throw data(null, { status: 404 });
+  }
+  throw err;
 }
 
 export { ApiClientError };

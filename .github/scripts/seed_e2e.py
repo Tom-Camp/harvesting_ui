@@ -16,6 +16,10 @@ When E2E_MEMBER_EMAIL, E2E_MEMBER_PASSWORD and E2E_GARDEN_INVITE_TOKEN are set, 
 created with a pending invitation to the garden, for the garden invite spec. It is a separate user so
 that the main one keeps a single garden: the other specs open whichever is listed first.
 
+When E2E_FIXTURE_PASSWORD and E2E_FIXTURE_TOKEN are set, the accounts and tokens for the access-control
+and token specs are created too (see seed_access_fixtures). tests/helpers/fixtures.ts derives the same
+emails and tokens, so keep the two in step.
+
 This only uses API code that exists on both its main and develop branches.
 """
 
@@ -27,14 +31,98 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401  (registers every table on SQLModel.metadata)
 from app.db import engine
+from app.models.garden import GardenNote
 from app.models.garden_member import GardenInvitation
+from app.models.password_reset import PasswordResetToken
 from app.models.plant import CareInfo, Harvest, Plant, PlantType, UnitType
 from app.models.site_invitation import SiteInvitation
-from app.models.user import UserStatus
+from app.models.user import User, UserRole, UserStatus
 from app.schemas.garden import GardenCreate
 from app.schemas.user import UserCreate
 from app.services.garden import create_garden
 from app.services.user import create_user
+
+
+# One set of single-use fixtures per attempt at a spec: the first run plus `retries` in playwright.config.ts.
+ATTEMPTS = 3
+
+
+async def seed_access_fixtures(session: AsyncSession, test_user: User, password: str, token: str) -> None:
+    """Create an admin, a garden the test user can't see, and single-use accounts and tokens."""
+
+    async def add_user(name: str) -> User:
+        return await create_user(
+            session,
+            UserCreate(
+                email=f"e2e-{name}@example.com",
+                password=password,
+                username=f"e2e-{name}",
+                first_name="E2E",
+                last_name=name,
+            ),
+            initial_status=UserStatus.ACTIVE,
+        )
+
+    now = datetime.now(UTC)
+    tomorrow = now + timedelta(days=1)
+
+    admin = await add_user("admin")
+    admin.role = UserRole.ADMIN
+    session.add(admin)
+
+    owner = await add_user("owner")
+    garden = await create_garden(
+        session,
+        owner.id,
+        GardenCreate(name="E2E Private Garden", location="Portland, OR", description="Private description."),
+    )
+    session.add(GardenNote(garden_id=garden.id, note="Private garden note"))
+    session.add(
+        Plant(
+            garden_id=garden.id,
+            plant_type=PlantType.VEGETABLE,
+            species="Private Pumpkin",
+            plot="Bed 1",
+            planted_date=now - timedelta(days=30),
+            harvest_unit=UnitType.POUND,
+        )
+    )
+
+    # Spent tokens. Specs only see them rejected, so every attempt can share them.
+    session.add(
+        GardenInvitation(
+            garden_id=garden.id,
+            invited_email=test_user.email,
+            invited_by_user_id=owner.id,
+            token=f"{token}-used",
+            expires_at=tomorrow,
+            accepted_at=now,
+        )
+    )
+    session.add(
+        PasswordResetToken(user_id=owner.id, token=f"{token}-expired", expires_at=now - timedelta(hours=1))
+    )
+
+    for attempt in range(ATTEMPTS):
+        await add_user(f"delete-{attempt}")
+
+        reset_user = await add_user(f"reset-{attempt}")
+        session.add(
+            PasswordResetToken(user_id=reset_user.id, token=f"{token}-reset-{attempt}", expires_at=tomorrow)
+        )
+
+        invitee = await add_user(f"accept-{attempt}")
+        session.add(
+            GardenInvitation(
+                garden_id=garden.id,
+                # Login accepts pending invitations whose email matches exactly; accepting by token ignores
+                # case. Upper case keeps this one pending until the spec clicks Accept.
+                invited_email=invitee.email.upper(),
+                invited_by_user_id=owner.id,
+                token=f"{token}-accept-{attempt}",
+                expires_at=tomorrow,
+            )
+        )
 
 
 async def seed() -> None:
@@ -129,6 +217,11 @@ async def seed() -> None:
                     expires_at=datetime.now(UTC) + timedelta(days=1),
                 )
             )
+
+        fixture_password = os.environ.get("E2E_FIXTURE_PASSWORD")
+        fixture_token = os.environ.get("E2E_FIXTURE_TOKEN")
+        if fixture_password and fixture_token:
+            await seed_access_fixtures(session, user, fixture_password, fixture_token)
         await session.commit()
 
     await engine.dispose()

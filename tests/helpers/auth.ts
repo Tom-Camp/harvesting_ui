@@ -3,9 +3,9 @@ import type { Page } from "@playwright/test";
 export const TEST_EMAIL = process.env.TEST_EMAIL ?? "test@example.com";
 export const TEST_PASSWORD = process.env.TEST_PASSWORD ?? "testpassword";
 
-export async function login(page: Page) {
+export async function login(page: Page, email = TEST_EMAIL, password = TEST_PASSWORD) {
   await page.goto("/auth/login");
-  await submitLogin(page);
+  await submitLogin(page, email, password);
   await page.waitForURL("**/gardens");
 }
 

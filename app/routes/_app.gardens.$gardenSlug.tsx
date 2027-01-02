@@ -1,5 +1,6 @@
 import { isRouteErrorResponse, Link, Outlet, redirect, useLoaderData, useRouteError } from "react-router";
 import { deleteGarden, getGarden, getMe, listMembers, listPlants } from "~/.server/api";
+import { throwNotFound } from "~/lib/api-client";
 import { requireToken } from "~/.server/session";
 import type { Route } from "./+types/_app.gardens.$gardenSlug";
 import type { Garden, Plant } from "~/lib/types";
@@ -30,7 +31,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     listPlants(token, params.gardenSlug),
     listMembers(token, params.gardenSlug),
     getMe(token),
-  ]);
+  ]).catch(throwNotFound);
   const isOwner = members.some((m) => m.user_id === me.id && m.role === "owner");
   return { garden, plants, isOwner };
 }

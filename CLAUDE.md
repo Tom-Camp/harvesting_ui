@@ -30,6 +30,9 @@ For e2e tests, create `.env.test` (gitignored; `playwright.config.ts` loads it, 
 - `TEST_EMAIL` / `TEST_PASSWORD` — an existing user on the API at `API_BASE_URL`; garden/plant specs skip themselves if that user has no garden
 - `E2E_INVITE_EMAIL` / `E2E_INVITE_TOKEN` (optional) — an unused site invitation; the invite registration spec skips without them. CI seeds one. Invitations are single-use, so the spec passes once per database
 - `E2E_MEMBER_EMAIL` / `E2E_MEMBER_PASSWORD` / `E2E_GARDEN_INVITE_TOKEN` (optional) — another existing user and a garden invitation sent to their email, for a garden named "CI Garden"; the garden invite spec skips without them. CI seeds them
+- `E2E_FIXTURE_PASSWORD` / `E2E_FIXTURE_TOKEN` (optional) — shared password and token prefix of the fixtures for the admin, garden access, invitation accept, password reset and 401 specs, which skip without them. `seed_e2e.py` creates them: `e2e-admin@example.com`, `e2e-owner@example.com` (owns "E2E Private Garden"), and the single-use `e2e-{accept,reset,delete}-<attempt>@example.com` accounts with their tokens. `tests/helpers/fixtures.ts` derives the same names. There is one single-use set per CI attempt, so locally these specs pass once per database
+
+To get every fixture locally, run `seed_e2e.py` against an empty, migrated database with the variables above set (see its docstring). Run that API with `RATE_LIMIT_ENABLED=false`: the specs can log in more often than it allows.
 
 `npm test` starts `npm run dev` on :5173 itself (or reuses one already running). Run `npx playwright install chromium` once to fetch the browser.
 

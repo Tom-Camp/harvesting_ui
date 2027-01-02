@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form, isRouteErrorResponse, Link, redirect, useLoaderData, useNavigation, useRouteError } from "react-router";
 import { getPlant, getPlantCareInfo } from "~/.server/api";
-import { ApiClientError } from "~/lib/api-client";
+import { ApiClientError, throwNotFound } from "~/lib/api-client";
 import { requireToken } from "~/.server/session";
 import type { Route } from "./+types/_app.gardens.$gardenSlug.plants.$plantId";
 
@@ -11,7 +11,7 @@ export function meta({ data }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const token = await requireToken(request);
-  const plant = await getPlant(token, params.gardenSlug, params.plantId);
+  const plant = await getPlant(token, params.gardenSlug, params.plantId).catch(throwNotFound);
   return { plant, gardenSlug: params.gardenSlug };
 }
 
