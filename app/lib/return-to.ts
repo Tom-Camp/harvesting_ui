@@ -37,6 +37,19 @@ export function withReturnTo(authPath: string, returnTo?: string | null): string
   return safe ? `${authPath}?redirectTo=${encodeURIComponent(safe)}` : authPath;
 }
 
+/**
+ * The path and query of the page a form was submitted from, if the browser says.
+ * The Referer must match the Origin header, not `request.url`, which may lack the
+ * public scheme or host behind a proxy. React Router has already refused actions
+ * whose Origin is another site.
+ */
+export function submittedFrom(request: Request): string | undefined {
+  const referer = request.headers.get("Referer");
+  if (!referer || !URL.canParse(referer)) return undefined;
+  const { origin, pathname, search } = new URL(referer);
+  return origin === request.headers.get("Origin") ? pathname + search : undefined;
+}
+
 /** The path and query a request was made for. */
 export function currentPath(request: Request): string {
   const { pathname, search } = new URL(request.url);

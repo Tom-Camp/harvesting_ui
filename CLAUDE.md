@@ -23,7 +23,8 @@ Node 24 everywhere: `.nvmrc`, `engines`, `@types/node`, the Dockerfile and `NODE
 
 Copy `.env.example` to `.env` and set:
 - `API_BASE_URL` — base URL for the backend REST API
-- `SESSION_SECRET` — secret key for cookie session signing
+- `SESSION_SECRET` — secret key for cookie session signing; the server refuses to start if it is unset or under 32 characters
+- `SESSION_SECRET_PREVIOUS` (optional) — the old secret while rotating, so cookies signed with it stay valid
 
 For e2e tests, create `.env.test` (gitignored; `playwright.config.ts` loads it, real env vars win) with:
 - `TEST_EMAIL` / `TEST_PASSWORD` — an existing user on the API at `API_BASE_URL`; garden/plant specs skip themselves if that user has no garden
@@ -46,8 +47,8 @@ This is a **React Router v7 framework-mode** app (SSR). All routing is defined i
 
 ### Server boundary
 
-- `app/.server/` — server-only modules. `api.ts` is the facade over all backend endpoints; `session.ts` manages the httpOnly cookie session (`__hf_session`).
-- `app/lib/api-client.ts` — thin fetch wrapper (`createApiClient`) used only by `api.ts`. Throws `ApiClientError` on non-2xx; `api.ts` wraps every call in a `guard()` that redirects to `/auth/logout` on 401.
+- `app/.server/` — server-only modules. `api.ts` is the facade over all backend endpoints; `session.ts` manages the httpOnly cookie session (`__hf_session`), which expires with the API token. Only a POST to `/auth/logout` signs out; a GET shows a confirm page.
+- `app/lib/api-client.ts` — thin fetch wrapper (`createApiClient`) used only by `api.ts`. Throws `ApiClientError` on non-2xx; `api.ts` wraps every call in a `guard()` that clears the session and redirects to `/auth/login` on 401.
 - `app/lib/types.ts` — all shared TypeScript types (domain models and request payloads). Import from here, don't redefine locally.
 
 ### Route layout

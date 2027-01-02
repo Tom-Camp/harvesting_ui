@@ -230,9 +230,69 @@ test.describe("Auth", () => {
     await expect(page).toHaveURL(/gardens/);
   });
 
+  test("the session cookie expires with the API token", async ({ page }) => {
+    await login(page);
+    const cookie = (await page.context().cookies()).find((c) => c.name === "__hf_session")!;
+    const session = JSON.parse(
+      Buffer.from(decodeURIComponent(cookie.value).split(".")[0], "base64").toString()
+    );
+    const { exp } = JSON.parse(
+      Buffer.from(session.token.split(".")[1], "base64url").toString()
+    );
+    expect(Math.abs(cookie.expires - exp)).toBeLessThan(10);
+  });
+
+  test("submitting a form after the session expires returns to the form", async ({ page }) => {
+    await login(page);
+    await page.goto("/settings?from=test");
+    // The browser drops the cookie when the token expires.
+    await page.context().clearCookies({ name: "__hf_session" });
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/auth\/login\?redirectTo=%2Fsettings%3Ffrom%3Dtest$/);
+    await submitLogin(page);
+    await expect(page).toHaveURL(/\/settings\?from=test$/);
+  });
+
+  test("a form submitted without a same-site Referer goes to plain login", async ({ page }) => {
+    await page.goto("/auth/login");
+    const origin = new URL(page.url()).origin;
+    for (const referer of [undefined, "https://example.com/settings"]) {
+      const response = await page.request.post("/settings", {
+        headers: { Origin: origin, ...(referer && { Referer: referer }) },
+        maxRedirects: 0,
+      });
+      expect(response.headers()["location"], referer).toBe("/auth/login");
+    }
+  });
+
+  test("a GET to /auth/logout asks first and keeps the session", async ({ page }) => {
+    await login(page);
+    const response = await page.goto("/auth/logout");
+    expect(await response!.headerValue("set-cookie")).toBeNull();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await page.goto("/gardens");
+    await expect(page).toHaveURL(/\/gardens$/);
+
+    await page.goto("/auth/logout");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/login/);
+    await page.goto("/gardens");
+    await expect(page).toHaveURL(/login/);
+  });
+
+  test("a cross-site POST to /auth/logout is refused", async ({ page }) => {
+    await login(page);
+    const response = await page.request.post("/auth/logout", {
+      headers: { Origin: "https://example.com" },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(400);
+    expect(response.headers()["set-cookie"]).toBeUndefined();
+  });
+
   test("logout clears session and redirects to login", async ({ page }) => {
     await login(page);
-    await page.goto("/auth/logout");
+    await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/login/);
     // Confirm session is gone
     await page.goto("/gardens");
