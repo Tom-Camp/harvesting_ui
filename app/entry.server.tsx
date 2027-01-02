@@ -1,8 +1,12 @@
 import { PassThrough } from "node:stream";
 
-import type { EntryContext, HandleDataRequestFunction } from "react-router";
+import type {
+  EntryContext,
+  HandleDataRequestFunction,
+  HandleErrorFunction,
+} from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
-import { ServerRouter } from "react-router";
+import { isRouteErrorResponse, ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import type { RenderToPipeableStreamOptions } from "react-dom/server";
 import { renderToPipeableStream } from "react-dom/server";
@@ -96,6 +100,19 @@ export default function handleRequest(
     );
   });
 }
+
+// Like React Router's default, minus the router's own 4xx errors (no such route, no
+// action for a POST...). Their messages quote the path, which can hold an invitation
+// token, and the request log in server.js already records them with the token redacted.
+export const handleError: HandleErrorFunction = (error, { request }) => {
+  if (request.signal.aborted) return;
+  if (isRouteErrorResponse(error)) {
+    if (error.status < 500) return;
+    console.error((error as { error?: Error }).error ?? error);
+    return;
+  }
+  console.error(error);
+};
 
 // Loader/action `.data` responses used by client-side navigation.
 export const handleDataRequest: HandleDataRequestFunction = (response) => {

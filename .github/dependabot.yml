@@ -63,8 +63,8 @@ updates:
           - patch
     ignore:
       # @types/node must match the Node runtime's major. Bump it by hand along
-      # with NODE_VERSION in .github/workflows/, .nvmrc, `engines` in
-      # package.json and the Dockerfile's node image.
+      # with NODE_VERSION in .github/workflows/, .nvmrc and `engines`
+      # in package.json.
       - dependency-name: '@types/node'
         update-types:
           - version-update:semver-major

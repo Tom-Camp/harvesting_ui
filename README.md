@@ -48,7 +48,8 @@ npm run dev
 | `npm run dev`   | Start development server                         |
 | `npm run build` | Production build                                 |
 | `npm run start` | Serve production build                           |
-| `npm run lint`  | Run ESLint across `app/`                         |
+| `npm run test:server` | Test `server.js` against the production build |
+| `npm run lint`  | Run ESLint across `app/` and `server.js`                  |
 | `npm run commit`| Interactive conventional commit (via Commitizen) |
 | `npm run typecheck` | Generate route types and run `tsc`           |
 

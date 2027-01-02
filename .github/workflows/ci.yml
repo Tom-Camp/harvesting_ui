@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Keep in step with .nvmrc, `engines` and @types/node in package.json, and the Dockerfile.
+  # Keep in step with .nvmrc, and `engines` and @types/node in package.json.
   NODE_VERSION: '24'
 
 jobs:
@@ -34,6 +34,8 @@ jobs:
       - run: npm run lint -- --max-warnings=0
       - run: npm run typecheck
       - run: npm run build
+      # Checks server.js against that build: no tokens in the request log, headers, shutdown.
+      - run: npm run test:server
 
   e2e:
     name: Playwright e2e
