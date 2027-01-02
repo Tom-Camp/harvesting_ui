@@ -10,15 +10,15 @@ export function meta() {
   return [{ title: "Users — harvesting.food Admin" }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const currentUser = await getMe(token);
   const users = await listAdminUsers(token);
   return { users, currentUserId: currentUser.id };
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
   const userId = String(form.get("userId") ?? "");

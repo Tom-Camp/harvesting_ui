@@ -9,9 +9,9 @@ export function meta() {
   return [{ title: "Accept Invitation — harvesting.food" }];
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const returnTo = currentPath(request);
-  const token = await requireToken(request, returnTo);
+export async function action({ request, url, params }: Route.ActionArgs) {
+  const returnTo = currentPath(url);
+  const token = await requireToken({ request, url }, returnTo);
   try {
     await acceptInvitation(token, params.token, returnTo);
     return redirect("/gardens");

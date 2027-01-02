@@ -11,14 +11,14 @@ export function meta() {
   return [{ title: "Settings — harvesting.food" }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const user = await getMe(token);
   return { user };
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
   const username = String(form.get("username") ?? "").trim() || undefined;
   const first_name = String(form.get("first_name") ?? "").trim() || undefined;

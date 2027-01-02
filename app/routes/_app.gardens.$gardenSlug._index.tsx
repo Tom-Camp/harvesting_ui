@@ -75,14 +75,14 @@ function plantedFormatted(dateStr: string) {
   });
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url, params }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const notes = await listGardenNotes(token, params.gardenSlug);
   return { notes };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url, params }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
   const intent = form.get("intent");
 

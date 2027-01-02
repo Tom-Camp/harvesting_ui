@@ -9,13 +9,13 @@ export function meta() {
   return [{ title: "New Garden — harvesting.food" }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  await requireToken(request);
+export async function loader({ request, url }: Route.LoaderArgs) {
+  await requireToken({ request, url });
   return null;
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
 
   const name = String(form.get("name") ?? "");

@@ -11,8 +11,8 @@ export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.garden.name ?? "Garden"} — harvesting.food` }];
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url, params }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const formData = await request.formData();
   const intent = formData.get("intent");
 
@@ -24,8 +24,8 @@ export async function action({ request, params }: Route.ActionArgs) {
   return null;
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url, params }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const [garden, plants, members, me] = await Promise.all([
     getGarden(token, params.gardenSlug),
     listPlants(token, params.gardenSlug),
