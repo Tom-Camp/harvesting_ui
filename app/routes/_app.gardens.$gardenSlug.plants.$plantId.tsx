@@ -9,14 +9,14 @@ export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.plant.species ?? "Plant"} — harvesting.food` }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url, params }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const plant = await getPlant(token, params.gardenSlug, params.plantId).catch(throwNotFound);
   return { plant, gardenSlug: params.gardenSlug };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url, params }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const { gardenSlug, plantId } = params;
 
   try {

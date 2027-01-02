@@ -5,9 +5,9 @@ import { requireToken } from "~/.server/session";
 import { currentPath } from "~/lib/return-to";
 import type { Route } from "./+types/_app";
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const token = await requireToken(request);
-  const user = await getMe(token, currentPath(request));
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
+  const user = await getMe(token, currentPath(url));
   return { user };
 }
 

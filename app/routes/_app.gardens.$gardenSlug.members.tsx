@@ -9,8 +9,8 @@ export function meta({ data }: Route.MetaArgs) {
   return [{ title: `Members — ${data?.garden.name ?? "Garden"} — harvesting.food` }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url, params }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const [garden, members, currentUser] = await Promise.all([
     getGarden(token, params.gardenSlug),
     listMembers(token, params.gardenSlug),
@@ -19,8 +19,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { garden, members, currentUserId: currentUser.id };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url, params }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
 

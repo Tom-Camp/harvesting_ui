@@ -8,8 +8,8 @@ export function meta() {
   return [{ title: "My Gardens — harvesting.food" }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const gardens = await listGardens(token);
   return { gardens };
 }

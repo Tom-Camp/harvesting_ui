@@ -253,6 +253,16 @@ test.describe("Auth", () => {
     await expect(page).toHaveURL(/\/settings\?from=test$/);
   });
 
+  test("following a link after the session expires returns to the linked page", async ({ page }) => {
+    await login(page);
+    await page.context().clearCookies({ name: "__hf_session" });
+    // A client-side navigation: the loaders see a request for /settings.data.
+    await page.locator('a[href="/settings"]').first().click();
+    await expect(page).toHaveURL(/\/auth\/login\?redirectTo=%2Fsettings$/);
+    await submitLogin(page);
+    await expect(page).toHaveURL(/\/settings$/);
+  });
+
   test("a form submitted without a same-site Referer goes to plain login", async ({ page }) => {
     await page.goto("/auth/login");
     const origin = new URL(page.url()).origin;

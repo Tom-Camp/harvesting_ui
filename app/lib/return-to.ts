@@ -50,8 +50,11 @@ export function submittedFrom(request: Request): string | undefined {
   return origin === request.headers.get("Origin") ? pathname + search : undefined;
 }
 
-/** The path and query a request was made for. */
-export function currentPath(request: Request): string {
-  const { pathname, search } = new URL(request.url);
-  return pathname + search;
+/**
+ * The path and query of the page a request was made for. Pass the `url` argument
+ * of the loader or action, not `request.url`: on client-side navigations that is
+ * the data request's URL, such as /gardens.data.
+ */
+export function currentPath(url: URL): string {
+  return url.pathname + url.search;
 }

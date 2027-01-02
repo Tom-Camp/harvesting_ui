@@ -10,14 +10,14 @@ export function meta({ data }: Route.MetaArgs) {
   return [{ title: `Edit ${data?.garden.name ?? "Garden"} — harvesting.food` }];
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url, params }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const garden = await getGarden(token, params.gardenSlug);
   return { garden };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url, params }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
   const intent = form.get("intent");
 

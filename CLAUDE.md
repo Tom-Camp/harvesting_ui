@@ -44,7 +44,7 @@ This is a **React Router v7 framework-mode** app (SSR). All routing is defined i
 
 ### Request flow
 
-1. Route loaders call `requireToken(request)` from `app/.server/session.ts` to get the session Bearer token (or redirect to login, which returns the user to the page afterwards via `?redirectTo=`; see `app/lib/return-to.ts`).
+1. Route loaders call `requireToken({ request, url })` from `app/.server/session.ts` to get the session Bearer token (or redirect to login, which returns the user to the page afterwards via `?redirectTo=`; see `app/lib/return-to.ts`). Take the page's path from the `url` argument, not `request.url`, which is the raw `.data` URL on client-side navigations (`v8_passThroughRequests`).
 2. Loaders call server-only API functions from `app/.server/api.ts`, which call the external REST backend.
 3. Components render using `useLoaderData`. Form submissions go through route actions in the same pattern.
 

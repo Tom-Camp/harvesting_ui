@@ -12,14 +12,14 @@ export function meta() {
   return [{ title: "Invitations — harvesting.food Admin" }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const token = await requireToken(request);
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const token = await requireToken({ request, url });
   const invitations = await listAdminInvitations(token);
   return { invitations };
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  const token = await requireToken(request);
+export async function action({ request, url }: Route.ActionArgs) {
+  const token = await requireToken({ request, url });
   const form = await request.formData();
   const email = String(form.get("email") ?? "").trim();
 

@@ -1,4 +1,4 @@
-import { createCookieSessionStorage, redirect } from "react-router";
+import { createCookieSessionStorage, redirect, type LoaderFunctionArgs } from "react-router";
 import { currentPath, submittedFrom, withReturnTo } from "~/lib/return-to";
 
 type SessionData = {
@@ -58,8 +58,8 @@ export async function getToken(request: Request): Promise<string | null> {
  * whose URL may not be a page, the page they submitted from.
  */
 export async function requireToken(
-  request: Request,
-  returnTo = request.method === "GET" ? currentPath(request) : submittedFrom(request)
+  { request, url }: Pick<LoaderFunctionArgs, "request" | "url">,
+  returnTo = request.method === "GET" ? currentPath(url) : submittedFrom(request)
 ): Promise<string> {
   const token = await getToken(request);
   if (!token) {
