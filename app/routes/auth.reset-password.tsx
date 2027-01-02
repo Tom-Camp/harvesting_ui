@@ -36,7 +36,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    await resetPassword({ token, password: new_password });
+    await resetPassword(request, { token, password: new_password });
     return { error: null, success: true };
   } catch (err) {
     if (err instanceof ApiClientError) {

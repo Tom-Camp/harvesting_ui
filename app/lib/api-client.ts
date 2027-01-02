@@ -54,8 +54,12 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
-export function createApiClient(baseUrl: string, token?: string) {
-  const opts = { token };
+export function createApiClient(
+  baseUrl: string,
+  token?: string,
+  headers?: Record<string, string>
+) {
+  const opts = { token, headers };
 
   return {
     get<T>(path: string): Promise<T> {

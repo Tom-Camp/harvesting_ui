@@ -44,7 +44,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    await registerUser({
+    await registerUser(request, {
       email,
       password,
       username,
@@ -61,7 +61,7 @@ export async function action({ request }: Route.ActionArgs) {
 
   // /auth/register returns only a message, so sign in to get a token.
   try {
-    const { access_token } = await loginUser({ email, password });
+    const { access_token } = await loginUser(request, { email, password });
     return createUserSession(access_token, "/gardens");
   } catch (err) {
     // Invited users are created ACTIVE, so this shouldn't happen: log it so
