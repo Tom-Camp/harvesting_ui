@@ -8,8 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm ci               # Install exactly what package-lock.json pins (use after pulling; npm install can rewrite the lockfile)
 npm run dev          # Start development server
 npm run build        # Production build
-npm run start        # Serve production build
-npm run lint         # ESLint across app/
+npm run start        # Serve production build (server.js)
+npm run test:server  # Test server.js against the production build (run npm run build first)
+npm run lint         # ESLint across app/ and server.js
 npm run typecheck    # Generate route types + tsc
 npm run commit       # Interactive conventional commit (Commitizen)
 npm test             # Playwright e2e (needs a running API; credentials in .env.test)
@@ -47,6 +48,10 @@ This is a **React Router v7 framework-mode** app (SSR). All routing is defined i
 1. Route loaders call `requireToken({ request, url })` from `app/.server/session.ts` to get the session Bearer token (or redirect to login, which returns the user to the page afterwards via `?redirectTo=`; see `app/lib/return-to.ts`). Take the page's path from the `url` argument, not `request.url`, which is the raw `.data` URL on client-side navigations (`v8_passThroughRequests`).
 2. Loaders call server-only API functions from `app/.server/api.ts`, which call the external REST backend.
 3. Components render using `useLoaderData`. Form submissions go through route actions in the same pattern.
+
+### Production server
+
+`server.js` (Express) replaces `react-router-serve`, which logs full URLs. It logs paths only and redacts the token in `/invitations/:token` and `/accept-invitation/:token`. A new route with a secret in its path must be added to `TOKEN_ROUTES` there and to `server.test.js`. `handleError` in `app/entry.server.tsx` skips the router's own 4xx errors, because their messages quote the path.
 
 ### Server boundary
 

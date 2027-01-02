@@ -28,6 +28,14 @@ export default tseslint.config(
     },
   },
 
+  // Plain Node files, which TypeScript doesn't check
+  {
+    files: ["server.js", "server.test.js"],
+    languageOptions: {
+      globals: { console: "readonly", process: "readonly", setTimeout: "readonly", URL: "readonly" },
+    },
+  },
+
   // Loader/action return values are serialised to the browser. Never return
   // the session bearer token from them — it lives in the httpOnly cookie.
   {
