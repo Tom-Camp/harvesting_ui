@@ -242,6 +242,29 @@ test.describe("Auth", () => {
     expect(Math.abs(cookie.expires - exp)).toBeLessThan(10);
   });
 
+  test("submitting a form after the session expires returns to the form", async ({ page }) => {
+    await login(page);
+    await page.goto("/settings?from=test");
+    // The browser drops the cookie when the token expires.
+    await page.context().clearCookies({ name: "__hf_session" });
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/auth\/login\?redirectTo=%2Fsettings%3Ffrom%3Dtest$/);
+    await submitLogin(page);
+    await expect(page).toHaveURL(/\/settings\?from=test$/);
+  });
+
+  test("a form submitted without a same-site Referer goes to plain login", async ({ page }) => {
+    await page.goto("/auth/login");
+    const origin = new URL(page.url()).origin;
+    for (const referer of [undefined, "https://example.com/settings"]) {
+      const response = await page.request.post("/settings", {
+        headers: { Origin: origin, ...(referer && { Referer: referer }) },
+        maxRedirects: 0,
+      });
+      expect(response.headers()["location"], referer).toBe("/auth/login");
+    }
+  });
+
   test("a GET to /auth/logout asks first and keeps the session", async ({ page }) => {
     await login(page);
     const response = await page.goto("/auth/logout");

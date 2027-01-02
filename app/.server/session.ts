@@ -1,5 +1,5 @@
 import { createCookieSessionStorage, redirect } from "react-router";
-import { currentPath, withReturnTo } from "~/lib/return-to";
+import { currentPath, submittedFrom, withReturnTo } from "~/lib/return-to";
 
 type SessionData = {
   token: string;
@@ -54,12 +54,12 @@ export async function getToken(request: Request): Promise<string | null> {
 
 /**
  * Returns the session token, or redirects to login. After signing in the user
- * comes back to `returnTo`: by default the page they asked for. An action's URL
- * may not be a page, so actions only come back if they pass `returnTo`.
+ * comes back to `returnTo`: by default the page they asked for or, for an action,
+ * whose URL may not be a page, the page they submitted from.
  */
 export async function requireToken(
   request: Request,
-  returnTo = request.method === "GET" ? currentPath(request) : undefined
+  returnTo = request.method === "GET" ? currentPath(request) : submittedFrom(request)
 ): Promise<string> {
   const token = await getToken(request);
   if (!token) {
