@@ -112,6 +112,32 @@ test.describe("Garden Dashboard", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
   });
 
+  test("saves a multi-line note of exactly 5,000 characters", async ({ page }) => {
+    const href = await getFirstGardenWithPlant(page);
+    if (!href) {
+      test.skip();
+      return;
+    }
+    await selectFirstPlant(page);
+    await page.getByRole("button", { name: /Add a Note/i }).click();
+    const dialog = page.getByRole("dialog");
+    const textarea = dialog.getByPlaceholder("Write your note…");
+    await expect(textarea).toHaveAttribute("maxlength", "5000");
+
+    const start = `E2E long note ${Date.now()}`;
+    await textarea.fill(`${start}${"\nline".repeat(1000)}`.slice(0, 4999) + "x");
+    await dialog.getByRole("button", { name: "Add Note" }).click();
+    // The dialog closes only if the API accepted the note.
+    await expect(dialog).not.toBeVisible();
+
+    // The note must be listed; then clean up.
+    await page.getByText(start).first().click();
+    await expect(dialog).toBeVisible();
+    page.once("dialog", (confirmation) => confirmation.accept());
+    await dialog.getByRole("button", { name: "Delete" }).click();
+    await expect(dialog).not.toBeVisible();
+  });
+
   test("plant sidebar allows selecting different plants", async ({ page }) => {
     await login(page);
     await page.goto("/gardens");

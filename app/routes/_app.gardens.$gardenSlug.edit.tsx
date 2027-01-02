@@ -2,6 +2,7 @@ import { Form, redirect, useActionData, useLoaderData, useOutletContext } from "
 import { GardenForm } from "~/components/gardens/GardenForm";
 import { deleteGarden, getGarden, getMe, listMembers, updateGarden } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
+import { getFormText } from "~/lib/form-text";
 import { requireToken } from "~/.server/session";
 import type { Route } from "./+types/_app.gardens.$gardenSlug.edit";
 import type { GardenOutletContext } from "./_app.gardens.$gardenSlug";
@@ -39,7 +40,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
 
   const name = String(form.get("name") ?? "") || undefined;
   const location = String(form.get("location") ?? "") || undefined;
-  const description = String(form.get("description") ?? "") || undefined;
+  const description = getFormText(form, "description") || undefined;
 
   try {
     const garden = await updateGarden(token, params.gardenSlug, {

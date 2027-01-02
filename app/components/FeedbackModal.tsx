@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
+import { NAME_MAX, TEXT_MAX } from "~/lib/limits";
 
 interface FeedbackModalProps {
   open: boolean;
@@ -101,6 +102,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
               </label>
               <input
                 name="title"
+                maxLength={NAME_MAX}
                 type="text"
                 required
                 placeholder="Brief summary"
@@ -114,6 +116,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
               </label>
               <textarea
                 name="description"
+                maxLength={TEXT_MAX}
                 rows={4}
                 placeholder="What happened? What did you expect?"
                 className="w-full resize-none rounded-xl border border-black/10 bg-surface px-3 py-2 text-sm text-text-main placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/30"

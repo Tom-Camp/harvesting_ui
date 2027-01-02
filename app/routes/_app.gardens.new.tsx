@@ -2,6 +2,7 @@ import { redirect, useActionData } from "react-router";
 import { GardenForm } from "~/components/gardens/GardenForm";
 import { createGarden } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
+import { getFormText } from "~/lib/form-text";
 import { requireToken } from "~/.server/session";
 import type { Route } from "./+types/_app.gardens.new";
 
@@ -20,7 +21,7 @@ export async function action({ request, url }: Route.ActionArgs) {
 
   const name = String(form.get("name") ?? "");
   const location = String(form.get("location") ?? "");
-  const description = String(form.get("description") ?? "") || undefined;
+  const description = getFormText(form, "description") || undefined;
 
   if (!name || !location) {
     return { error: "Name and location are required." };

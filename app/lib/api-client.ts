@@ -12,6 +12,32 @@ class ApiClientError extends Error implements ApiError {
   }
 }
 
+/**
+ * Turns an error's `detail` into text to show the user: a string as it is, and a 422's
+ * list of `{ loc, msg }` as "First name: String should have at most 100 characters".
+ * Uses only the field name and message: `input` can echo back a password. Returns ""
+ * if there is nothing readable.
+ */
+function formatDetail(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) return "";
+
+  return detail
+    .filter((error) => typeof error?.msg === "string")
+    .map(({ loc, msg }) => {
+      // Pydantic puts this before the message of every custom validator.
+      const text = msg.replace(/^Value error, /, "");
+      const field = Array.isArray(loc) ? loc.at(-1) : undefined;
+      // Not a field: an index, or "body" when the whole body is at fault.
+      if (typeof field !== "string" || field === "body") return text;
+
+      const label = field.charAt(0).toUpperCase() + field.slice(1).replaceAll("_", " ");
+      // Some messages already start with the name: "Username must be 3–30 characters".
+      return text.startsWith(`${label} `) ? text : `${label}: ${text}`;
+    })
+    .join("; ");
+}
+
 async function request<T>(
   baseUrl: string,
   path: string,
@@ -35,10 +61,7 @@ async function request<T>(
     try {
       const body = await response.json();
       if (body?.detail) {
-        message =
-          typeof body.detail === "string"
-            ? body.detail
-            : JSON.stringify(body.detail);
+        message = formatDetail(body.detail) || message;
       }
     } catch {
       // keep statusText
