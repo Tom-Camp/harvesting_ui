@@ -36,6 +36,13 @@ export default tseslint.config(
     },
   },
 
+  {
+    files: ["app/**/*.test.js"],
+    languageOptions: {
+      globals: { FormData: "readonly", Response: "readonly", URLSearchParams: "readonly" },
+    },
+  },
+
   // Loader/action return values are serialised to the browser. Never return
   // the session bearer token from them — it lives in the httpOnly cookie.
   {

@@ -9,6 +9,7 @@ npm ci               # Install exactly what package-lock.json pins (use after pu
 npm run dev          # Start development server
 npm run build        # Production build
 npm run start        # Serve production build (server.js)
+npm run test:unit    # Unit tests next to the code in app/ (*.test.js, node --test)
 npm run test:server  # Test server.js against the production build (run npm run build first)
 npm run lint         # ESLint across app/ and server.js
 npm run typecheck    # Generate route types + tsc

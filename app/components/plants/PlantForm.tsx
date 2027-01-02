@@ -1,4 +1,5 @@
 import { Form, useNavigation } from "react-router";
+import { NAME_MAX } from "~/lib/limits";
 import type { Plant, PlantType } from "~/lib/types";
 import { Button } from "~/components/ui/Button";
 import { FormError } from "~/components/ui/FormError";
@@ -50,6 +51,7 @@ export function PlantForm({ defaultValues, error, submitLabel }: PlantFormProps)
       <Input
         label="Species"
         name="species"
+        maxLength={NAME_MAX}
         type="text"
         defaultValue={defaultValues?.species}
         placeholder="e.g. Basil, Tomato, Lavender"
@@ -59,6 +61,7 @@ export function PlantForm({ defaultValues, error, submitLabel }: PlantFormProps)
       <Input
         label="Variety"
         name="variety"
+        maxLength={NAME_MAX}
         type="text"
         defaultValue={defaultValues?.variety ?? ""}
         placeholder="e.g. Sweet Genovese, Cherry, English"

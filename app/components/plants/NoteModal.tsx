@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
+import { TEXT_MAX } from "~/lib/limits";
 import type { Note, NoteType } from "~/lib/types";
 
 export type NoteModalState =
@@ -180,6 +181,7 @@ export function NoteModal({ state, onClose, onEdit }: NoteModalProps) {
               </label>
               <textarea
                 name="note"
+                maxLength={TEXT_MAX}
                 defaultValue={note?.note ?? ""}
                 rows={4}
                 className="w-full resize-none rounded-xl border border-black/10 bg-surface px-3 py-2 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"

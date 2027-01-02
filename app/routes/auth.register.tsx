@@ -6,6 +6,7 @@ import { Input } from "~/components/ui/Input";
 import { PasswordInput } from "~/components/ui/PasswordInput";
 import { loginUser, registerUser } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
+import { NAME_MAX } from "~/lib/limits";
 import { createUserSession, getToken } from "~/.server/session";
 import type { Route } from "./+types/auth.register";
 
@@ -112,12 +113,14 @@ export default function Register() {
         <Input
           label="First name"
           name="first_name"
+          maxLength={NAME_MAX}
           type="text"
           autoComplete="given-name"
         />
         <Input
           label="Last name"
           name="last_name"
+          maxLength={NAME_MAX}
           type="text"
           autoComplete="family-name"
         />

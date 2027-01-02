@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Form, useNavigation } from "react-router";
+import { LOCATION_MAX, NAME_MAX, TEXT_MAX } from "~/lib/limits";
 import type { Garden } from "~/lib/types";
 import { Button } from "~/components/ui/Button";
 import { FormError } from "~/components/ui/FormError";
@@ -26,6 +27,7 @@ export function GardenForm({
       <Input
         label="Garden name"
         name="name"
+        maxLength={NAME_MAX}
         type="text"
         defaultValue={defaultValues?.name}
         required
@@ -58,6 +60,7 @@ export function GardenForm({
         <input
           id="location"
           name="location"
+          maxLength={LOCATION_MAX}
           type="text"
           defaultValue={defaultValues?.location}
           placeholder="e.g. 123 Main St, Anytown, USA"
@@ -72,6 +75,7 @@ export function GardenForm({
         <textarea
           id="description"
           name="description"
+          maxLength={TEXT_MAX}
           rows={3}
           defaultValue={defaultValues?.description ?? ""}
           className="rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-green-700 focus:ring-offset-1"

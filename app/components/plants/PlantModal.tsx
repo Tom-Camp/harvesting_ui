@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
+import { NAME_MAX } from "~/lib/limits";
 import type { Plant, PlantType } from "~/lib/types";
 
 export type PlantModalState =
@@ -125,6 +126,7 @@ export function PlantModal({ state, onClose, onCreated }: PlantModalProps) {
                 <input
                   type="text"
                   name="species"
+                  maxLength={NAME_MAX}
                   required
                   placeholder="e.g. Basil, Tomato, Lavender"
                   className="w-full rounded-xl border border-black/10 bg-surface px-3 py-2 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -144,6 +146,7 @@ export function PlantModal({ state, onClose, onCreated }: PlantModalProps) {
               <input
                 type="text"
                 name="variety"
+                maxLength={NAME_MAX}
                 defaultValue={plant?.variety ?? ""}
                 placeholder="e.g. Sweet Genovese, Cherry, English"
                 className="w-full rounded-xl border border-black/10 bg-surface px-3 py-2 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -157,6 +160,7 @@ export function PlantModal({ state, onClose, onCreated }: PlantModalProps) {
               <input
                 type="text"
                 name="plot"
+                maxLength={NAME_MAX}
                 defaultValue={plant?.plot ?? ""}
                 placeholder="e.g. A1, North Bed, Raised Bed 3"
                 className="w-full rounded-xl border border-black/10 bg-surface px-3 py-2 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"

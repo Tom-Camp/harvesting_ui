@@ -13,6 +13,7 @@
     "release": "standard-version",
     "prepare": "husky",
     "test": "playwright test",
+    "test:unit": "node --test \"app/**/*.test.js\"",
     "test:server": "node --test server.test.js",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report"

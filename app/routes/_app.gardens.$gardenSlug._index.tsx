@@ -25,6 +25,7 @@ import {
   updatePlant,
 } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
+import { getFormText } from "~/lib/form-text";
 import { requireToken } from "~/.server/session";
 import type { Route } from "./+types/_app.gardens.$gardenSlug._index";
 import type { GardenOutletContext } from "./_app.gardens.$gardenSlug";
@@ -130,7 +131,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
   if (intent === "create_note") {
     const plantId = String(form.get("plant_id") ?? "");
     const label = String(form.get("label") ?? "note") as NoteType;
-    const note = String(form.get("note") ?? "") || undefined;
+    const note = getFormText(form, "note") || undefined;
     try {
       await createNote(token, params.gardenSlug, plantId, { label, note });
       return { ok: true };
@@ -144,7 +145,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
     const plantId = String(form.get("plant_id") ?? "");
     const noteId = String(form.get("note_id") ?? "");
     const label = (String(form.get("label") ?? "") || undefined) as NoteType | undefined;
-    const note = String(form.get("note") ?? "") || undefined;
+    const note = getFormText(form, "note") || undefined;
     try {
       await updateNote(token, params.gardenSlug, plantId, noteId, { label, note });
       return { ok: true };
@@ -168,7 +169,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
 
   if (intent === "create_garden_note") {
     const label = String(form.get("label") ?? "note") as NoteType;
-    const note = String(form.get("note") ?? "") || undefined;
+    const note = getFormText(form, "note") || undefined;
     try {
       await createGardenNote(token, params.gardenSlug, { label, note });
       return { ok: true };
@@ -181,7 +182,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
   if (intent === "update_garden_note") {
     const noteId = String(form.get("note_id") ?? "");
     const label = (String(form.get("label") ?? "") || undefined) as NoteType | undefined;
-    const note = String(form.get("note") ?? "") || undefined;
+    const note = getFormText(form, "note") || undefined;
     const created_at = String(form.get("created_at") ?? "") || undefined;
     try {
       await updateGardenNote(token, params.gardenSlug, noteId, { label, note, created_at });

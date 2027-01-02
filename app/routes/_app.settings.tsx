@@ -1,6 +1,7 @@
 import { Form, useActionData, useLoaderData } from "react-router";
 import { getMe, updateMe } from "~/.server/api";
 import { ApiClientError } from "~/lib/api-client";
+import { NAME_MAX } from "~/lib/limits";
 import { requireToken } from "~/.server/session";
 import { Button } from "~/components/ui/Button";
 import { Input } from "~/components/ui/Input";
@@ -69,6 +70,7 @@ export default function Settings() {
           <Input
             label="First name"
             name="first_name"
+            maxLength={NAME_MAX}
             type="text"
             autoComplete="given-name"
             defaultValue={user.first_name ?? ""}
@@ -76,6 +78,7 @@ export default function Settings() {
           <Input
             label="Last name"
             name="last_name"
+            maxLength={NAME_MAX}
             type="text"
             autoComplete="family-name"
             defaultValue={user.last_name ?? ""}

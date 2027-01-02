@@ -37,6 +37,18 @@ test.describe("Settings", () => {
     await expect(page.getByText("Profile updated.")).toBeVisible();
   });
 
+  test("a rejected value shows a readable message that names the field", async ({ page }) => {
+    await login(page);
+    await page.goto("/settings");
+    const firstName = page.getByLabel("First name");
+    await expect(firstName).toHaveAttribute("maxlength", "100");
+    // Get past the browser's limit to reach the API's.
+    await firstName.evaluate((input) => input.removeAttribute("maxlength"));
+    await firstName.fill("a".repeat(101));
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText(/^First name: .*at most 100 characters$/)).toBeVisible();
+  });
+
   test("settings nav link is visible in app header", async ({ page }) => {
     await login(page);
     await page.goto("/gardens");
