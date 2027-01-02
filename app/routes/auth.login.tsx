@@ -36,7 +36,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    const { access_token } = await loginUser({ email, password });
+    const { access_token } = await loginUser(request, { email, password });
     return createUserSession(access_token, getReturnTo(request) ?? "/gardens");
   } catch (err) {
     if (err instanceof ApiClientError) {

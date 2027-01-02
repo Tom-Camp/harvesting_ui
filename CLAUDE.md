@@ -53,6 +53,8 @@ This is a **React Router v7 framework-mode** app (SSR). All routing is defined i
 
 `server.js` (Express) replaces `react-router-serve`, which logs full URLs. It logs paths only and redacts the token in `/invitations/:token` and `/accept-invitation/:token`. A new route with a secret in its path must be added to `TOKEN_ROUTES` there and to `server.test.js`. `handleError` in `app/entry.server.tsx` skips the router's own 4xx errors, because their messages quote the path.
 
+It also replaces `X-Forwarded-For` with the visitor's IP: the last entry, which our reverse proxy added, and only on connections from loopback. `authClient(request)` in `app/.server/api.ts` forwards it to the API, which rate-limits the auth routes per IP. A new call to an IP-limited API route must go through it too.
+
 ### Server boundary
 
 - `app/.server/` — server-only modules. `api.ts` is the facade over all backend endpoints; `session.ts` manages the httpOnly cookie session (`__hf_session`), which expires with the API token. Only a POST to `/auth/logout` signs out; a GET shows a confirm page.

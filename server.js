@@ -2,6 +2,7 @@
 // tokens out of the request log: that CLI logs full URLs and can't be configured.
 import "./env.js"; // must stay first
 
+import { BlockList, isIP } from "node:net";
 import os from "node:os";
 import path from "node:path";
 
@@ -49,6 +50,22 @@ function decode(segment) {
   }
 }
 
+const loopback = new BlockList();
+loopback.addSubnet("127.0.0.0", 8);
+loopback.addAddress("::1", "ipv6");
+
+/**
+ * The visitor's IP. Our reverse proxy runs on this machine and appends the address it saw
+ * to X-Forwarded-For, so only the last entry counts, and only on a loopback connection:
+ * anything else in the header came from the client, who can put anything there.
+ */
+function clientIp(req) {
+  const peer = req.socket.remoteAddress?.replace(/^::ffff:(?=\d+\.)/i, "");
+  if (!peer || !loopback.check(peer, isIP(peer) === 6 ? "ipv6" : "ipv4")) return peer;
+  const forwarded = req.headers["x-forwarded-for"]?.split(",").at(-1).trim();
+  return forwarded && isIP(forwarded) ? forwarded : peer;
+}
+
 // The "tiny" format, with the path in place of the full URL.
 morgan.token("path", (req) => loggedPath(req.originalUrl));
 const logFormat = ":method :path :status :res[content-length] - :response-time ms";
@@ -66,6 +83,15 @@ app.use(
 app.use(build.publicPath, express.static(build.assetsBuildDirectory));
 app.use(express.static("public", { maxAge: "1h" }));
 app.use(morgan(logFormat));
+// The app forwards this header to the API (authClient in app/.server/api.ts), which limits
+// sign-ins per IP. Not done with Express's "trust proxy", which would also trust
+// X-Forwarded-Host.
+app.use((req, _res, next) => {
+  const ip = clientIp(req);
+  if (ip) req.headers["x-forwarded-for"] = ip;
+  else delete req.headers["x-forwarded-for"];
+  next();
+});
 app.all("*", createRequestHandler({ build, mode: process.env.NODE_ENV }));
 
 // Express's default handler logs the error, and for a URL it can't decode the message

@@ -20,7 +20,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    await forgotPassword({ email });
+    await forgotPassword(request, { email });
     return { error: null, success: true };
   } catch (err) {
     if (err instanceof ApiClientError) {

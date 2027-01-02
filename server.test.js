@@ -4,15 +4,27 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readdirSync } from "node:fs";
 import http from "node:http";
+import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
+import { URLSearchParams } from "node:url";
 
 const TOKEN = "s3cret-Token_value";
 
 const API_ERROR = "Stub API failure";
 
-// Accepts any sign-in and fails everything else.
+const RATE_LIMITED = "Too many requests. Please try again later.";
+
+const apiCalls = [];
+let rateLimited = false;
+
+// Accepts any sign-in and fails everything else, or rate-limits every call.
 const api = http.createServer((req, res) => {
   req.resume();
+  apiCalls.push({ path: req.url, forwardedFor: req.headers["x-forwarded-for"] });
+  if (rateLimited) {
+    res.writeHead(429, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ detail: RATE_LIMITED }));
+  }
   const ok = req.url.endsWith("/auth/login");
   res.writeHead(ok ? 200 : 500, { "Content-Type": "application/json" });
   res.end(JSON.stringify(ok ? { access_token: "stub-token" } : { detail: API_ERROR }));
@@ -23,11 +35,12 @@ let port;
 let output = "";
 
 // http.request sends the path as written; fetch would normalise it first.
-function request(path, { method = "GET", headers = {}, body } = {}) {
+function request(path, { method = "GET", headers = {}, body, host = "127.0.0.1" } = {}) {
   return new Promise((resolve, reject) => {
     http
-      .request({ host: "127.0.0.1", port, path, method, headers }, (res) => {
-        res.resume();
+      .request({ host, port, path, method, headers }, (res) => {
+        res.body = "";
+        res.setEncoding("utf8").on("data", (chunk) => (res.body += chunk));
         res.on("end", () => resolve(res));
       })
       .on("error", reject)
@@ -60,7 +73,8 @@ before(async () => {
       ...process.env,
       // Unset, as it may be on the server: server.js has to default it to production.
       NODE_ENV: undefined,
-      HOST: "127.0.0.1",
+      // All interfaces, to also test connections that don't come from loopback.
+      HOST: "0.0.0.0",
       PORT: "0",
       SESSION_SECRET: "test-only-not-a-secret-but-32-chars-long",
       API_BASE_URL: `http://127.0.0.1:${api.address().port}/api/v1`,
@@ -148,6 +162,70 @@ test("signs in, and still logs real errors", async () => {
   const { res: page } = await logFor("/gardens", { headers: { Cookie: cookie.split(";")[0] } });
   assert.equal(page.statusCode, 500);
   await waitFor(() => output.includes(API_ERROR), "the API error");
+});
+
+const AUTH_FORMS = [
+  ["login", { email: "a@example.com", password: "x" }],
+  [
+    "register",
+    {
+      email: "a@example.com",
+      username: "a",
+      password: "x",
+      confirm_password: "x",
+      invitation_token: TOKEN,
+    },
+  ],
+  ["forgot-password", { email: "a@example.com" }],
+  ["reset-password", { token: TOKEN, new_password: "x", confirm_password: "x" }],
+];
+
+/** Submits an auth form and returns the page and the API calls it made. */
+async function submit(name, fields, headers = {}, host) {
+  apiCalls.length = 0;
+  const { res } = await logFor(`/auth/${name}?token=${TOKEN}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers },
+    body: new URLSearchParams(fields).toString(),
+    host,
+  });
+  return { res, calls: [...apiCalls] };
+}
+
+for (const [name, fields] of AUTH_FORMS) {
+  // The tests connect from loopback, as the reverse proxy does.
+  for (const [what, header, expected] of [
+    ["the visitor's IP", "203.0.113.7", "203.0.113.7"],
+    ["the visitor's IPv6 address", "2001:db8::7", "2001:db8::7"],
+    ["only the proxy's entry, not the browser's", "198.51.100.9, 203.0.113.7", "203.0.113.7"],
+    ["the connecting IP if the header is not an address", "not-an-ip", "127.0.0.1"],
+    ["the connecting IP if there is no header", undefined, "127.0.0.1"],
+  ]) {
+    test(`${name} sends the API ${what}`, async () => {
+      const { calls } = await submit(name, fields, header && { "X-Forwarded-For": header });
+      assert.deepEqual(calls, [{ path: `/api/v1/auth/${name}`, forwardedFor: expected }]);
+    });
+  }
+
+  test(`${name} shows the API's rate limit message`, async () => {
+    rateLimited = true;
+    try {
+      const { res } = await submit(name, fields);
+      assert.equal(res.statusCode, 200);
+      assert.ok(res.body.includes(RATE_LIMITED), res.body);
+    } finally {
+      rateLimited = false;
+    }
+  });
+}
+
+test("ignores X-Forwarded-For on connections that don't come from the proxy", async (t) => {
+  const host = Object.values(networkInterfaces())
+    .flat()
+    .find((ip) => ip?.family === "IPv4" && !ip.internal)?.address;
+  if (!host) return t.skip("no non-loopback address on this machine");
+  const { calls } = await submit("login", AUTH_FORMS[0][1], { "X-Forwarded-For": "203.0.113.7" }, host);
+  assert.deepEqual(calls, [{ path: "/api/v1/auth/login", forwardedFor: host }]);
 });
 
 test("logs other paths in full, without the query string", async () => {

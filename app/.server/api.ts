@@ -59,26 +59,44 @@ function client(token?: string, returnTo?: string) {
 // These calls carry no session token, so a 401 means bad credentials, not an
 // expired session: skip guard()'s redirect to login and let the route
 // show the API's error.
-function authClient() {
-  return createApiClient(process.env.API_BASE_URL!);
+// The API limits them per IP, so pass on the visitor's: without it, all our users
+// would share one limit. server.js has already replaced whatever the browser sent in
+// this header with the verified address.
+function authClient(request: Request) {
+  const ip = request.headers.get("X-Forwarded-For");
+  return createApiClient(
+    process.env.API_BASE_URL!,
+    undefined,
+    ip ? { "X-Forwarded-For": ip } : undefined
+  );
 }
 
 export async function registerUser(
+  request: Request,
   data: RegisterPayload
 ): Promise<RegisterResponse> {
-  return authClient().post<RegisterResponse>("/auth/register", data);
+  return authClient(request).post<RegisterResponse>("/auth/register", data);
 }
 
-export async function loginUser(data: LoginPayload): Promise<TokenResponse> {
-  return authClient().post<TokenResponse>("/auth/login", data);
+export async function loginUser(
+  request: Request,
+  data: LoginPayload
+): Promise<TokenResponse> {
+  return authClient(request).post<TokenResponse>("/auth/login", data);
 }
 
-export async function forgotPassword(data: ForgotPasswordPayload): Promise<void> {
-  return authClient().post<void>("/auth/forgot-password", data);
+export async function forgotPassword(
+  request: Request,
+  data: ForgotPasswordPayload
+): Promise<void> {
+  return authClient(request).post<void>("/auth/forgot-password", data);
 }
 
-export async function resetPassword(data: ResetPasswordPayload): Promise<void> {
-  return authClient().post<void>("/auth/reset-password", data);
+export async function resetPassword(
+  request: Request,
+  data: ResetPasswordPayload
+): Promise<void> {
+  return authClient(request).post<void>("/auth/reset-password", data);
 }
 
 // Users
