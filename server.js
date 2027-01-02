@@ -1,5 +1,7 @@
 // Production server (`npm start`). Does what `react-router-serve` does, but keeps
 // tokens out of the request log: that CLI logs full URLs and can't be configured.
+import "./env.js"; // must stay first
+
 import os from "node:os";
 import path from "node:path";
 
@@ -8,12 +10,11 @@ import compression from "compression";
 import express from "express";
 import morgan from "morgan";
 
-process.env.NODE_ENV ??= "production";
-
-// Imported after NODE_ENV is set: the build reads it at import time.
-const build = await import("./build/server/index.js");
+import * as build from "./build/server/index.js";
 
 const TOKEN_ROUTES = new Set(["invitations", "accept-invitation"]);
+// A slash or backslash, plain or percent-encoded (more than once, too)
+const SEPARATOR = /\/|%(?:25)*(?:2f|5c)/gi;
 
 /** The path to log: no query string, and no token from `/invitations/{token}` links. */
 function loggedPath(originalUrl) {
@@ -26,13 +27,18 @@ function loggedPath(originalUrl) {
     return "[invalid url]";
   }
 
-  const segments = pathname.split("/");
-  const first = segments.findIndex(Boolean);
-  if (first === -1 || !TOKEN_ROUTES.has(decode(segments[first]).toLowerCase())) return pathname;
-  if (!segments.slice(first + 1).some(Boolean)) return pathname;
-
-  const suffix = pathname.endsWith(".data") ? ".data" : "";
-  return `${segments.slice(0, first + 1).join("/")}/[redacted]${suffix}`;
+  // Look for the route name in every segment, to catch links that were mangled on the way.
+  let start = 0;
+  for (const separator of pathname.matchAll(SEPARATOR)) {
+    const end = separator.index;
+    const segment = decode(pathname.slice(start, end)).trim().toLowerCase();
+    const rest = pathname.slice(end);
+    if (TOKEN_ROUTES.has(segment) && rest.replace(SEPARATOR, "")) {
+      return `${pathname.slice(0, end)}/[redacted]${rest.endsWith(".data") ? ".data" : ""}`;
+    }
+    start = end + separator[0].length;
+  }
+  return pathname;
 }
 
 function decode(segment) {

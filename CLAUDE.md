@@ -18,7 +18,7 @@ npm test             # Playwright e2e (needs a running API; credentials in .env.
 
 Playwright specs live in `tests/` and log in as `TEST_EMAIL` / `TEST_PASSWORD`. In CI (`.github/workflows/ci.yml`) they run against the API's `develop` branch (`main` for PRs into `main`), with the test user, a garden and plants created by `.github/scripts/seed_e2e.py`.
 
-Node 24 everywhere: `.nvmrc`, `engines`, `@types/node`, the Dockerfile and `NODE_VERSION` in the workflows move together.
+Node 24 everywhere: `.nvmrc`, `engines`, `@types/node` and `NODE_VERSION` in the workflows move together.
 
 ## Environment setup
 

@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Keep in step with .nvmrc, `engines` and @types/node in package.json, and the Dockerfile.
+  # Keep in step with .nvmrc, and `engines` and @types/node in package.json.
   NODE_VERSION: '24'
 
 jobs:

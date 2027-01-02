@@ -30,7 +30,7 @@ export default tseslint.config(
 
   // Plain Node files, which TypeScript doesn't check
   {
-    files: ["server.js", "server.test.js"],
+    files: ["env.js", "server.js", "server.test.js"],
     languageOptions: {
       globals: { console: "readonly", process: "readonly", setTimeout: "readonly", URL: "readonly" },
     },

@@ -58,7 +58,8 @@ before(async () => {
     cwd: import.meta.dirname,
     env: {
       ...process.env,
-      NODE_ENV: "production",
+      // Unset, as it may be on the server: server.js has to default it to production.
+      NODE_ENV: undefined,
       HOST: "127.0.0.1",
       PORT: "0",
       SESSION_SECRET: "test-only-not-a-secret-but-32-chars-long",
@@ -114,6 +115,10 @@ for (const [method, path, status, logged] of [
   ["GET", `//invitations/${TOKEN}`, 404, "//invitations/[redacted]"],
   ["GET", `/invitations/${TOKEN}/extra`, 404, "/invitations/[redacted]"],
   ["GET", `/invitations/${TOKEN}/extra.data`, 404, "/invitations/[redacted].data"],
+  ["GET", `/invitations%2F${TOKEN}`, 404, "/invitations/[redacted]"],
+  ["GET", `/invitations%252F${TOKEN}`, 404, "/invitations/[redacted]"],
+  ["GET", `/invitations%20/${TOKEN}`, 404, "/invitations%20/[redacted]"],
+  ["GET", `/gardens/invitations/${TOKEN}`, 404, "/gardens/invitations/[redacted]"],
   ["POST", `/accept-invitation/${TOKEN}`, 405, "/accept-invitation/[redacted]"],
   ["POST", `/accept-invitation/${TOKEN}.data`, 405, "/accept-invitation/[redacted].data"],
   ["PROPFIND", `/invitations/${TOKEN}`, 405, "/invitations/[redacted]"],
