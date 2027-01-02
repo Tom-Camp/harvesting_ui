@@ -1,6 +1,5 @@
-import { redirect } from "react-router";
 import { ApiClientError, createApiClient } from "~/lib/api-client";
-import { withReturnTo } from "~/lib/return-to";
+import { destroyUserSession } from "~/.server/session";
 import type {
   AdminInvitation,
   AdminInvitationPayload,
@@ -42,7 +41,7 @@ function client(token?: string, returnTo?: string) {
       return await fn();
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        throw redirect(withReturnTo("/auth/logout", returnTo));
+        throw await destroyUserSession(returnTo);
       }
       throw err;
     }
@@ -58,7 +57,7 @@ function client(token?: string, returnTo?: string) {
 
 // Auth
 // These calls carry no session token, so a 401 means bad credentials, not an
-// expired session: skip guard()'s redirect to /auth/logout and let the route
+// expired session: skip guard()'s redirect to login and let the route
 // show the API's error.
 function authClient() {
   return createApiClient(process.env.API_BASE_URL!);

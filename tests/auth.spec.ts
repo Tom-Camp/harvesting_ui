@@ -230,9 +230,46 @@ test.describe("Auth", () => {
     await expect(page).toHaveURL(/gardens/);
   });
 
+  test("the session cookie expires with the API token", async ({ page }) => {
+    await login(page);
+    const cookie = (await page.context().cookies()).find((c) => c.name === "__hf_session")!;
+    const session = JSON.parse(
+      Buffer.from(decodeURIComponent(cookie.value).split(".")[0], "base64").toString()
+    );
+    const { exp } = JSON.parse(
+      Buffer.from(session.token.split(".")[1], "base64url").toString()
+    );
+    expect(Math.abs(cookie.expires - exp)).toBeLessThan(10);
+  });
+
+  test("a GET to /auth/logout asks first and keeps the session", async ({ page }) => {
+    await login(page);
+    const response = await page.goto("/auth/logout");
+    expect(await response!.headerValue("set-cookie")).toBeNull();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await page.goto("/gardens");
+    await expect(page).toHaveURL(/\/gardens$/);
+
+    await page.goto("/auth/logout");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/login/);
+    await page.goto("/gardens");
+    await expect(page).toHaveURL(/login/);
+  });
+
+  test("a cross-site POST to /auth/logout is refused", async ({ page }) => {
+    await login(page);
+    const response = await page.request.post("/auth/logout", {
+      headers: { Origin: "https://example.com" },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(400);
+    expect(response.headers()["set-cookie"]).toBeUndefined();
+  });
+
   test("logout clears session and redirects to login", async ({ page }) => {
     await login(page);
-    await page.goto("/auth/logout");
+    await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/login/);
     // Confirm session is gone
     await page.goto("/gardens");

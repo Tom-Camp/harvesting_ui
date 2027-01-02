@@ -62,7 +62,7 @@ export async function action({ request }: Route.ActionArgs) {
   // /auth/register returns only a message, so sign in to get a token.
   try {
     const { access_token } = await loginUser({ email, password });
-    return createUserSession(access_token, "", "/gardens");
+    return createUserSession(access_token, "/gardens");
   } catch (err) {
     // Invited users are created ACTIVE, so this shouldn't happen: log it so
     // there is something to investigate, and let the user sign in manually.

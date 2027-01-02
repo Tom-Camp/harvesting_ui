@@ -38,7 +38,8 @@ npm run dev
 | Variable        | Description                        |
 | --------------- | ---------------------------------- |
 | `API_BASE_URL`  | Base URL for the backend API       |
-| `SESSION_SECRET`| Secret key for cookie session      |
+| `SESSION_SECRET`| Secret key for cookie session, at least 32 characters (`openssl rand -hex 32`); the server won't start without it |
+| `SESSION_SECRET_PREVIOUS` | Optional: the old secret while rotating, so existing sessions stay valid |
 
 ## Scripts
 

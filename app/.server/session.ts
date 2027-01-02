@@ -1,24 +1,46 @@
 import { createCookieSessionStorage, redirect } from "react-router";
-import { currentPath, getReturnTo, withReturnTo } from "~/lib/return-to";
+import { currentPath, withReturnTo } from "~/lib/return-to";
 
 type SessionData = {
   token: string;
-  userId: string;
 };
 
 type SessionFlash = {
   error: string;
 };
 
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * The cookie signing secrets, newest first: cookies are signed with the first
+ * and accepted if any of them match. Runs on import, so a misconfigured server
+ * fails to start instead of signing sessions with a missing or weak secret.
+ */
+function sessionSecrets(): string[] {
+  const current = process.env.SESSION_SECRET;
+  if (!current || current.length < MIN_SECRET_LENGTH) {
+    throw new Error(
+      `SESSION_SECRET must be set to at least ${MIN_SECRET_LENGTH} characters. Generate one with: openssl rand -hex 32`
+    );
+  }
+  const previous = process.env.SESSION_SECRET_PREVIOUS;
+  if (!previous) return [current];
+  if (previous.length < MIN_SECRET_LENGTH) {
+    throw new Error(
+      `SESSION_SECRET_PREVIOUS must be at least ${MIN_SECRET_LENGTH} characters, or unset.`
+    );
+  }
+  return [current, previous];
+}
+
 const { getSession, commitSession, destroySession } =
   createCookieSessionStorage<SessionData, SessionFlash>({
     cookie: {
       name: "__hf_session",
       httpOnly: true,
-      maxAge: 60 * 60 * 24 * 30, // 30 days
       path: "/",
       sameSite: "lax",
-      secrets: [process.env.SESSION_SECRET!],
+      secrets: sessionSecrets(),
       secure: process.env.NODE_ENV === "production",
     },
   });
@@ -46,22 +68,40 @@ export async function requireToken(
   return token;
 }
 
+/**
+ * Seconds until the JWT expires, or undefined if that can't be read, which makes
+ * the cookie last until the browser closes. The signature isn't checked: the
+ * token comes straight from the API, which verifies it on every request.
+ */
+function tokenMaxAge(token: string): number | undefined {
+  try {
+    const { exp } = JSON.parse(
+      Buffer.from(token.split(".")[1], "base64url").toString("utf8")
+    );
+    if (typeof exp !== "number") return undefined;
+    return Math.max(0, Math.floor(exp - Date.now() / 1000));
+  } catch {
+    return undefined;
+  }
+}
+
 export async function createUserSession(
   token: string,
-  userId: string,
   redirectTo: string
 ): Promise<Response> {
   const session = await getSession();
   session.set("token", token);
-  session.set("userId", userId);
   return redirect(redirectTo, {
-    headers: { "Set-Cookie": await commitSession(session) },
+    headers: { "Set-Cookie": await commitSession(session, { maxAge: tokenMaxAge(token) }) },
   });
 }
 
-export async function destroyUserSession(request: Request): Promise<Response> {
-  const session = await getSession(request.headers.get("Cookie"));
-  return redirect(withReturnTo("/auth/login", getReturnTo(request)), {
-    headers: { "Set-Cookie": await destroySession(session) },
+/**
+ * Clears the session and redirects to login, which brings the user back to
+ * `returnTo` if it is given.
+ */
+export async function destroyUserSession(returnTo?: string): Promise<Response> {
+  return redirect(withReturnTo("/auth/login", returnTo), {
+    headers: { "Set-Cookie": await destroySession(await getSession()) },
   });
 }
