@@ -215,7 +215,7 @@ export interface ForgotPasswordPayload {
 
 export interface ResetPasswordPayload {
   token: string;
-  new_password: string;
+  password: string;
 }
 
 export type FeedbackType = "bug" | "enhancement";

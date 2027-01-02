@@ -64,6 +64,9 @@ jobs:
       E2E_MEMBER_EMAIL: member@example.com
       E2E_MEMBER_PASSWORD: ci-Only-Member-E2e-Pass!
       E2E_GARDEN_INVITE_TOKEN: ci-only-e2e-garden-invite-token
+      # Shared password and token prefix of the access-control fixtures (tests/helpers/fixtures.ts).
+      E2E_FIXTURE_PASSWORD: ci-Only-Fixture-E2e-Pass!
+      E2E_FIXTURE_TOKEN: ci-only-e2e-fixture
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,6 +102,8 @@ jobs:
           POSTGRES_PORT: '5432'
           # The readiness check below polls /openapi.json, which the API serves only with this on.
           DOCS_ENABLED: 'true'
+          # Every spec logs in from one IP, which can exceed the API's per-IP limits (30 logins a minute).
+          RATE_LIMIT_ENABLED: 'false'
         run: |
           uv sync --locked --no-dev
           uv run --no-dev alembic upgrade head
